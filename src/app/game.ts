@@ -36,6 +36,7 @@ import { campaignHud } from '../ui/hud.ts';
 
 import { get } from '../ui/elements.ts';
 import { onlineLobby } from '../online/client.ts';
+import { gameAssets } from '../assets/game-assets.ts';
 import { neutral } from '../core/player.ts';
 import { propFloor } from '../core/collision.ts';
 import { followBoom } from '../render/orbit.ts';
@@ -181,7 +182,9 @@ function finishRideShot() {
   clearControls();
 }
 let frontMenu: 'title' | 'pause' | null = 'title';
+// The title is usable while the game files download. `ready` means the 3D world is built.
 let ready = false;
+let playWhenReady: (() => void) | undefined;
 let startHeld = false;
 let confirmHeld = false;
 let menuDirection = 0;
@@ -231,7 +234,7 @@ const pauseButton = get<HTMLButtonElement>('pause');
 function updateMenu() {
   const shown = frontMenu === 'title' && pendingSave && !network.room ? pendingSave : session;
   const { chapter, travelling, passage } = shown;
-  updateTitleArt(frontMenu === 'title' && ready, pendingSave && !network.room ? chapter : undefined);
+  updateTitleArt(frontMenu === 'title', pendingSave && !network.room ? chapter : undefined);
   const chapterName = chapters[chapter].title;
   const area = travelling
     ? expeditionActive(passage.district, passage.finale)
@@ -240,7 +243,10 @@ function updateMenu() {
     : chapterName;
   const menu = get('front-menu');
   pages.show(undefined, false);
-  menu.hidden = !frontMenu || !ready;
+  menu.hidden = !frontMenu;
+  const loading = get('loading');
+  // Before the world is built, play waits behind the loading screen: a local start, or an online room already under way.
+  if (!ready && !loading.classList.contains('error')) loading.hidden = !!frontMenu && !playWhenReady;
   document.body.classList.toggle('in-menu', !!frontMenu);
   document.body.classList.toggle('title-screen', frontMenu === 'title');
   letter(get('menu-title'), frontMenu === 'title' ? 'Under One Pane' : 'Paused');
@@ -267,8 +273,7 @@ function updateMenu() {
         : 'Play locally'
       : 'Resume game',
   );
-  get('online').hidden = location.protocol === 'file:' || (frontMenu === 'pause' && !network.room);
-  get('offline-network').hidden = location.protocol !== 'file:' || frontMenu !== 'title';
+  get('online').hidden = frontMenu === 'pause' && !network.room;
   pauseButton.disabled = !ready || frontMenu === 'title';
   get('open-seats').hidden = frontMenu !== 'pause' || !!network.room;
   get('open-restart').hidden = frontMenu !== 'title' || !pendingSave || !!network.room;
@@ -276,7 +281,7 @@ function updateMenu() {
   get('main-title').hidden = frontMenu !== 'pause' || !!network.room;
   if (frontMenu === 'title' && (network.room || new URLSearchParams(location.search).has('room'))) pages.show('network', false);
   reset.disabled = !ready || frontMenu === 'title';
-  if (frontMenu && ready) (pages.active ? get('page-back') : get('menu-play')).focus();
+  if (frontMenu && loading.hidden) (pages.active ? get('page-back') : get('menu-play')).focus();
 }
 function enterPlay(configured = false) {
   if (network.busy) return;
@@ -290,6 +295,11 @@ function enterPlay(configured = false) {
   }
   if (!configured && (frontMenu === 'title' || devices.seats.some((d) => d.lost))) {
     openSeats();
+    return;
+  }
+  if (!ready) {
+    playWhenReady = () => enterPlay(true);
+    updateMenu();
     return;
   }
   if (frontMenu === 'title' && pendingSave && restartOnPlay) {
@@ -340,7 +350,7 @@ get('main-title').addEventListener('click', () => {
 get('menu-play').addEventListener('click', () => enterPlay());
 pauseButton.addEventListener('click', togglePause);
 window.addEventListener('keydown', (e) => {
-  if (e.repeat || !ready || get<HTMLDialogElement>('voice-consent').open) return;
+  if (e.repeat || get<HTMLDialogElement>('voice-consent').open) return;
   if (frontMenu && pages.active && (e.code === 'Escape' || e.code === 'KeyP')) {
     e.preventDefault();
     pages.back();
@@ -462,8 +472,26 @@ get('retry-loading').addEventListener('click', () => location.reload());
 
 async function start() {
   const progress = get<HTMLProgressElement>('loading-progress');
-  progress.max = document.querySelectorAll('script[id^="model-"]').length + 2;
-  progress.value = 0;
+  const assets = gameAssets();
+  const titleProgress = get<HTMLProgressElement>('asset-progress');
+  const megabytes = (bytes: number) => Math.round(bytes / 1e6);
+  get('asset-status').hidden = false;
+  const stopWatching = assets.onProgress((received, total) => {
+    const line = `Downloading the greenhouse · ${megabytes(received)} of ${megabytes(total)} MB`;
+    for (const bar of [progress, titleProgress]) {
+      bar.max = total;
+      bar.value = received;
+    }
+    text(get('loading-status'), line);
+    text(get('asset-text'), line);
+    network.worldLoading(line);
+  });
+  await assets.ready;
+  stopWatching();
+  progress.max = titleProgress.max = assets.ids('model-').length + 2;
+  progress.value = titleProgress.value = 0;
+  text(get('asset-text'), 'Building the rooftops…');
+  network.worldLoading('Building the rooftops…');
   text(get('loading-status'), 'Loading the gardeners and rooftops…');
   const {
     actors,
@@ -475,7 +503,10 @@ async function start() {
     neighborhoodWeather,
     skyOrigin,
     animate,
-  } = await buildScenes(() => progress.value++, () => text(get('loading-status'), 'Lighting the greenhouse…'));
+  } = await buildScenes(
+    () => (titleProgress.value = ++progress.value),
+    () => text(get('loading-status'), 'Lighting the greenhouse…'),
+  );
   const filmCamera = new T.PerspectiveCamera(43, 1, 0.05, 100);
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: false });
   renderer.shadowMap.enabled = true;
@@ -556,8 +587,13 @@ async function start() {
   });
   progress.value++;
   get('loading').hidden = true;
+  get('asset-status').hidden = true;
   ready = true;
+  network.worldLoading(null);
   updateMenu();
+  const waiting = playWhenReady;
+  playWhenReady = undefined;
+  waiting?.();
 
   let menuHorizontal = 0,
     backHeld = false;
@@ -965,6 +1001,7 @@ async function start() {
     });
   });
 }
+updateMenu();
 start().catch((error: unknown) => {
   console.error('Under One Pane failed to initialize', error);
   loadingError(error instanceof Error ? error.message : String(error));

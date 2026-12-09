@@ -55,6 +55,7 @@
           <button id="reset" type="button" disabled>Restart chapter</button>
           <button id="main-title" type="button" hidden>Save and return to title</button>
         </nav>
+        <div id="asset-status" hidden><progress id="asset-progress" aria-label="Game files downloaded"></progress><p id="asset-text" role="status"></p></div>
       </div>
       <div id="menu-detail" hidden>
         <button id="page-back" type="button">← Back</button><h2 id="detail-title">Settings</h2>
@@ -109,7 +110,6 @@
           <div id="room-setup" hidden><button type="button" id="online-device">Input · keyboard</button><div id="online-device-art"></div><div id="lobby-voice"></div></div>
           <div class="room-controls"><button id="confirm-ready" class="primary-action" type="button" hidden>Ready to play</button><button id="leave-room" type="button" hidden>Leave room</button></div>
         </section>
-      <p id="offline-network" hidden>For network co-op, run <code>pnpm start</code> in the game folder and open <a href="http://localhost:2567">the local server</a>.</p>
 </section>
         <section id="page-credits" hidden aria-label="Game credits"><dl>
         <dt>Made by</dt><dd>Fahim Ahmed<br><small class="maker"><a href="https://ahmedfahim.dev/" target="_blank" rel="noopener">ahmedfahim.dev</a><a href="https://github.com/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="github" aria-label="GitHub" title="GitHub"></a><a href="https://x.com/ahmedfahim21_" target="_blank" rel="noopener" class="logo" data-logo="x" aria-label="X" title="X"></a><a href="https://github.com/sponsors/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="sponsor" aria-label="Sponsor on GitHub" title="Sponsor on GitHub"></a></small></dd>
@@ -125,7 +125,7 @@
   <div id="loading" class="overlay"><img src="PANE_MARK" alt=""><span class="loading-name">Under One Pane</span><progress id="loading-progress" aria-label="Game loading progress"></progress><p id="loading-status" role="status">Opening the greenhouse…</p><button id="retry-loading" type="button" hidden>Reload game</button></div>
   <div id="win" class="overlay" hidden><div class="end-copy"><p class="folio" id="win-kicker"></p><h2 id="win-title">Across the gap</h2><hr aria-hidden="true"><p id="win-message"></p><p id="team-finish" hidden></p><div class="end-actions"><button id="to-title" type="button" hidden>Return to title</button><button id="again" type="button">Continue</button></div></div><p id="end-links" class="maker" hidden><span>Made by <a href="https://ahmedfahim.dev/" target="_blank" rel="noopener">Fahim Ahmed</a></span><a href="https://github.com/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="github" aria-label="GitHub" title="GitHub"></a><a href="https://x.com/ahmedfahim21_" target="_blank" rel="noopener" class="logo" data-logo="x" aria-label="X" title="X"></a><a href="https://github.com/sponsors/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="sponsor" aria-label="Sponsor on GitHub" title="Sponsor on GitHub"></a></p></div>
 </main>
-<!-- MODELS -->
+<!-- ASSETS -->
 <!-- SCRIPT -->
 </body>
 </html>

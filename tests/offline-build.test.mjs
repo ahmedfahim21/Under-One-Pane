@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { Script } from 'node:vm';
 
-test('the offline build embeds the shipping GLBs, mastered sound bank and valid inline JavaScript', async () => {
+test('the build ships the GLBs, surfaces and sound bank in one hashed pack beside a small page', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'stormglass-'));
   try {
     const file = join(directory, 'stormglass.html');
@@ -49,9 +49,15 @@ test('the offline build embeds the shipping GLBs, mastered sound bank and valid 
       assert.ok(ids.has(ref[1] || ref[2]), 'missing painting detail ' + ref[0]);
     }
     assert.doesNotMatch(motion, /PANE_[A-Z_]+|<!-- TITLE PAINTINGS -->/);
-    const models = [
-      ...html.matchAll(/<script type="application\/octet-stream" id="model-([\w-]+)">([^<]+)<\/script>/g),
-    ];
+    assert.doesNotMatch(html, /type="application\/octet-stream"|type="audio\/mpeg"/);
+    assert.ok(Buffer.byteLength(html) < 8e6, 'page stays small: ' + Buffer.byteLength(html));
+    const manifest = JSON.parse(html.match(/<script type="application\/json" id="asset-manifest">([^<]+)<\/script>/)[1]);
+    assert.match(manifest.url, /^\/assets\/[0-9a-f]{16}\.pack$/);
+    const pack = await readFile(join(directory, manifest.url));
+    assert.equal(pack.length, manifest.size);
+    const assetIds = Object.keys(manifest.entries);
+    const slice = (id) => pack.subarray(manifest.entries[id][0], manifest.entries[id][0] + manifest.entries[id][1]);
+    const models = assetIds.filter((id) => id.startsWith('model-')).map((id) => [id, id.slice(6), slice(id)]);
     assert.deepEqual(
       models.map(([, name]) => name),
       [
@@ -89,13 +95,11 @@ test('the offline build embeds the shipping GLBs, mastered sound bank and valid 
       ],
     );
     const paths = JSON.parse(await readFile(new URL('../assets/models.json', import.meta.url), 'utf8'));
-    for (const [, name, encoded] of models) {
+    for (const [, name, bytes] of models) {
       const expected = await readFile(new URL('../assets/' + paths[name], import.meta.url));
-      assert.equal(Buffer.compare(Buffer.from(encoded, 'base64'), expected), 0, name);
+      assert.equal(Buffer.compare(bytes, expected), 0, name);
     }
-    const surfaces = [
-      ...html.matchAll(/<script type="application\/octet-stream" id="surface-([\w-]+)">([^<]+)<\/script>/g),
-    ];
+    const surfaces = assetIds.filter((id) => id.startsWith('surface-')).map((id) => [id, id.slice(8), slice(id)]);
     const expectedFiles = ['wood', 'brick', 'iron', 'soil', 'roof-slate', 'landing-slate', 'worn-steel', 'rail-ballast', 'nursery-loam']
       .flatMap((id) => ['color', 'rough', 'normal'].map((map) => id + '-' + map + '.jpg'))
       .concat(
@@ -110,21 +114,24 @@ test('the offline build embeds the shipping GLBs, mastered sound bank and valid 
       surfaces.map((m) => m[1]),
       expectedFiles.map((file) => file.split('.')[0]),
     );
-    for (const [i, [, , encoded]] of surfaces.entries()) {
+    for (const [i, [, , bytes]] of surfaces.entries()) {
       const original = await readFile(new URL('../assets/surfaces/' + expectedFiles[i], import.meta.url));
-      assert.equal(Buffer.compare(original, Buffer.from(encoded, 'base64')), 0, expectedFiles[i]);
+      assert.equal(Buffer.compare(original, bytes), 0, expectedFiles[i]);
     }
     const bank = JSON.parse(
       await readFile(new URL('../assets/audio/manifest.json', import.meta.url), 'utf8'),
     );
-    const audio = [...html.matchAll(/<script type="audio\/mpeg" id="audio-([\w-]+)">([^<]+)<\/script>/g)];
+    const audio = assetIds.filter((id) => id.startsWith('audio-')).map((id) => [id, id.slice(6), slice(id)]);
+    // Sounds lead the pack so menu audio is ready first.
+    assert.deepEqual(assetIds.slice(0, audio.length), audio.map(([id]) => id));
+    assert.equal(assetIds.length, audio.length + surfaces.length + models.length);
     assert.deepEqual(
       audio.map((m) => m[1]),
       bank.entries.map((e) => e.id),
     );
     for (const [i, m] of audio.entries()) {
       const mp3 = await readFile(new URL('../assets/audio/' + bank.entries[i].file, import.meta.url));
-      assert.deepEqual(Buffer.from(m[2], 'base64'), mp3);
+      assert.equal(Buffer.compare(m[2], mp3), 0, bank.entries[i].file);
     }
     assert.doesNotMatch(html, /<script\b[^>]*\bsrc=/);
     const script = html.match(/<script>([\s\S]+?)<\/script>/);

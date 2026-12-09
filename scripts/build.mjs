@@ -1,17 +1,15 @@
 import { build } from 'esbuild';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fillVisitorPage } from './visitor-page.mjs';
+import { assetPack } from './asset-pack.mjs';
 const here = new URL('../', import.meta.url);
 const load = (file, encoding) => readFile(new URL(file, here), encoding);
 const assets = Object.entries(JSON.parse(await load('assets/models.json', 'utf8')));
 const audioManifest = JSON.parse(await load('assets/audio/manifest.json', 'utf8'));
 const recordings = await Promise.all(
-  audioManifest.entries.map(
-    async ({ id, file }) =>
-      `<script type="audio/mpeg" id="audio-${id}">${(await load('assets/audio/' + file)).toString('base64')}</script>`,
-  ),
+  audioManifest.entries.map(async ({ id, file }) => ['audio-' + id, await load('assets/audio/' + file)]),
 );
 const surfaceFiles = ['wood', 'brick', 'iron', 'soil', 'roof-slate', 'landing-slate', 'worn-steel', 'rail-ballast', 'nursery-loam']
   .flatMap((name) => ['color', 'rough', 'normal'].map((kind) => name + '-' + kind + '.jpg'))
@@ -51,20 +49,11 @@ const [template, css, motionCss, paintingTemplate, result, models, surfaces] = a
     legalComments: 'inline',
     target: 'es2022',
   }),
-  Promise.all(
-    Array.from(
-      assets,
-      async ([name, file]) =>
-        `<script type="application/octet-stream" id="model-${name}">${(await load(`assets/${file}`)).toString('base64')}</script>`,
-    ),
-  ),
-  Promise.all(
-    surfaceFiles.map(
-      async (file) =>
-        `<script type="application/octet-stream" id="surface-${file.split('.')[0]}">${(await load('assets/surfaces/' + file)).toString('base64')}</script>`,
-    ),
-  ),
+  Promise.all(Array.from(assets, async ([name, file]) => ['model-' + name, await load(`assets/${file}`)])),
+  Promise.all(surfaceFiles.map(async (file) => ['surface-' + file.split('.')[0], await load('assets/surfaces/' + file)])),
 ]);
+// Sounds first, so menu audio is usable early in the download.
+const pack = assetPack([...recordings, ...surfaces, ...models]);
 const [serif, italic, sans, serifLicense, sansLicense] = await Promise.all([
   load('assets/type/old-standard.ttf'),
   load('assets/type/old-standard-italic.ttf'),
@@ -111,7 +100,7 @@ const output = template
   .replace('<!-- TITLE PAINTINGS -->', () => embedPaintings(paintingTemplate))
   .replaceAll('PANE_MARK', () => mark)
   .replace('<!-- STYLE -->', () => `<style id="pane-theme">/* ${serifLicense}\n${sansLicense} */\n${embeddedTheme}</style><style>${sheet}</style>`)
-  .replace('<!-- MODELS -->', () => [...models, ...surfaces, ...recordings].join('\n'))
+  .replace('<!-- ASSETS -->', () => `<script type="application/json" id="asset-manifest">${JSON.stringify(pack.manifest)}</script>`)
   .replace(
     '<!-- SCRIPT -->',
     () => `<script>${result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`,
@@ -119,9 +108,12 @@ const output = template
 const outputPath = process.argv.slice(2).find((argument) => argument !== '--');
 const destination = outputPath ? resolve(outputPath) : fileURLToPath(new URL('dist/stormglass.html', here));
 const uiDirectory = resolve(dirname(destination), 'ui');
-await mkdir(uiDirectory, { recursive: true });
+const packDirectory = resolve(dirname(destination), 'assets');
+await rm(packDirectory, { recursive: true, force: true });
+await Promise.all([mkdir(uiDirectory, { recursive: true }), mkdir(packDirectory, { recursive: true })]);
 await Promise.all([
   writeFile(destination, output),
+  writeFile(resolve(packDirectory, pack.name), pack.bytes),
   writeFile(resolve(uiDirectory, 'theme.css'), theme.replace(/FONT_(SERIF|ITALIC|SANS)/g, token => hostedFonts[token])),
   ...Object.values(hostedFonts).map(async name => writeFile(resolve(uiDirectory, name), await load('assets/type/' + name))),
   writeFile(resolve(dirname(destination), 'handoff.html'), handoff),

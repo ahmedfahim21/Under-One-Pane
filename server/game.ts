@@ -14,6 +14,13 @@ export function createServer(game: string, database: string) {
       const themeFiles = ['theme.css', 'old-standard.ttf', 'old-standard-italic.ttf', 'archivo-narrow.ttf'];
       app.get(themeFiles.map(name => '/ui/' + name), (req, res) =>
         res.sendFile(join(dirname(game), req.path), { maxAge: '1h' }));
+      // Pack names are content hashes, so a browser can keep each one for good.
+      app.get('/assets/:file', (req, res, next) => {
+        if (!/^[0-9a-f]{16}\.pack$/.test(req.params.file)) return next();
+        res.sendFile(join(dirname(game), 'assets', req.params.file), { maxAge: '365d', immutable: true }, (error) => {
+          if (error && !res.headersSent) next();
+        });
+      });
       for (const page of ['privacy', 'consent']) {
         app.get('/' + page, (_req, res) => res.sendFile(join(dirname(game), page + '.html')));
       }
