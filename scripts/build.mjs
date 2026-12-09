@@ -28,8 +28,12 @@ const privacy = await load('src/ui/privacy.html', 'utf8');
 const consent = await load('src/ui/consent.html', 'utf8');
 const visitorPage = (title, body, script = '') => visitor.replaceAll('PANE_MARK', mark)
   .replace('PAGE_TITLE', title).replace('<!-- ARTICLE -->', () => body).replace('<!-- BEHAVIOR -->', () => script);
-const handoffScript = await build({ entryPoints: [fileURLToPath(new URL('src/ui/handoff.ts', here))], bundle: true, minify: true, write: false });
-const handoff = visitorPage('Play on a computer', await load('src/ui/handoff.html', 'utf8'), '<script>' + handoffScript.outputFiles[0].text + '</script>');
+const handoffScript = await build({
+  stdin: { contents: "import { showHandoff } from './handoff.ts'; showHandoff();", resolveDir: fileURLToPath(new URL('src/ui/', here)) },
+  bundle: true, minify: true, write: false,
+});
+const handoffBody = await load('src/ui/handoff.html', 'utf8');
+const handoff = visitorPage('Play on a computer', handoffBody, '<script>' + handoffScript.outputFiles[0].text + '</script>');
 const [template, css, motionCss, paintingTemplate, result, models, surfaces] = await Promise.all([
   load('src/ui/index.html', 'utf8'),
   load('src/ui/style.css', 'utf8'),
@@ -40,7 +44,7 @@ const [template, css, motionCss, paintingTemplate, result, models, surfaces] = a
     bundle: true,
     write: false,
     format: 'iife',
-    define: { PHONE_PAGE: JSON.stringify(handoff) },
+    define: { PHONE_PAGE: JSON.stringify(visitorPage('Play on a computer', handoffBody)) },
     minify: true,
     legalComments: 'inline',
     target: 'es2022',

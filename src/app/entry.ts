@@ -1,10 +1,11 @@
 import { isPhone } from '../ui/phone.ts';
+import { showHandoff } from '../ui/handoff.ts';
 declare const PHONE_PAGE: string;
 const hints = navigator as Navigator & { userAgentData?: { mobile: boolean } };
 if (isPhone(navigator.userAgent, hints.userAgentData?.mobile)) {
-  document.open();
-  document.write(PHONE_PAGE);
-  document.close();
+  const page = new DOMParser().parseFromString(PHONE_PAGE, 'text/html');
+  document.documentElement.replaceChildren(page.head, page.body);
+  showHandoff();
 } else {
   void import('./game.ts');
 }
