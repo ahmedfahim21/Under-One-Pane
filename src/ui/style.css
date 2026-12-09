@@ -350,6 +350,12 @@ body:not(.title-screen) .scenery-picker{display:none}
 .room-controls{display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap}
 .room-controls input{font:inherit;color:var(--paper);background:var(--ink-800);border:var(--rule) solid var(--ink-600);border-radius:var(--radius-sm);padding:var(--space-1) var(--space-2);width:8em}
 #room-status{margin-top:var(--space-2);font-size:var(--text-sm);color:var(--brass);user-select:text}
+#page-standings table{width:100%;margin-top:var(--space-4);border-collapse:collapse}
+#page-standings :is(th,td){text-align:left;padding:var(--space-2);border-bottom:var(--rule) solid var(--line);font-weight:400}
+#page-standings :is(th,td):last-child{text-align:right;font-variant-numeric:tabular-nums}
+#team-finish{color:var(--brass-hi)}
+.team-name{display:grid;gap:var(--space-1);margin-bottom:var(--space-3)}
+.team-name small{display:contents;color:var(--muted)}
 #offline-network{font-size:var(--text-sm);color:var(--muted);margin:0 0 var(--space-3);max-width:36ch}
 #offline-network a{color:var(--brass)}
 
@@ -440,9 +446,9 @@ body:not(.title-screen) .scenery-picker{display:none}
 #room-role .role-choices button[aria-pressed="true"]{color:var(--accent-hi);border-bottom:var(--rule) solid var(--accent)}
 
 /* ========================================================================== Overlays */
-#loading{z-index:var(--z-loading);flex-direction:column;gap:var(--space-3);justify-content:center;text-align:center;background:radial-gradient(ellipse at center,#20312e,var(--ink-950) 70%)}
+#loading{z-index:var(--z-loading);flex-direction:column;gap:var(--space-3);justify-content:center;text-align:center;background:radial-gradient(ellipse at center,var(--ink-700),var(--ink-950) 70%)}
 #loading>img{width:3rem;height:3.8rem}
-.loading-name{font:400 clamp(1.65rem,3vw,2.65rem)/1.2 var(--serif);color:var(--paper)}
+.loading-name{font:400 var(--text-3xl)/1.2 var(--serif);color:var(--paper)}
 #loading-progress{appearance:none;width:min(12rem,55vw);height:3px;margin:var(--space-3) 0 0;border:0;background:var(--line);color:var(--brass-hi)}
 #loading-progress::-webkit-progress-bar{background:var(--line)}
 #loading-progress::-webkit-progress-value{background:var(--brass-hi)}

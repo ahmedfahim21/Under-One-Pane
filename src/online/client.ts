@@ -52,7 +52,7 @@ export function onlineLobby(onFrame: (frame: Frame) => void, onExit: (reason: st
     status.textContent = host ? 'Opening a greenhouse…' : 'Finding the greenhouse…';
     try {
       const client = new Client(location.origin);
-      const current = host ? await client.create('greenhouse', { gardener: preferredGardener }) : await client.joinById(code.value.trim());
+      const current = host ? await client.create('greenhouse', { gardener: preferredGardener, team: get<HTMLInputElement>('team-name').value.trim() }) : await client.joinById(code.value.trim());
       room = current;
       voice.attach(current);
       current.reconnection.minUptime = 0;

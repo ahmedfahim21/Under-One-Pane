@@ -1,6 +1,7 @@
+import { loadStandings } from './standings.ts';
 import { get } from './elements.ts';
 import { defaults, storePreferences, type Preferences } from './preferences.ts';
-type Page = 'options' | 'restart' | 'settings' | 'credits' | 'controls' | 'network' | 'seats';
+type Page = 'standings' | 'options' | 'restart' | 'settings' | 'credits' | 'controls' | 'network' | 'seats';
 export function menuPages(p: Preferences, change: (p: Preferences) => void, stopPreview: () => void) {
   let active: Page | undefined;
   const keys = [
@@ -46,8 +47,8 @@ export function menuPages(p: Preferences, change: (p: Preferences) => void, stop
     });
   }
   const home = get('menu-home');
-  const pages = ['options', 'restart', 'settings', 'credits', 'controls', 'network', 'seats'] as const;
-  const inOptions = (page?: Page) => page === 'settings' || page === 'controls' || page === 'credits';
+  const pages = ['options', 'standings', 'restart', 'settings', 'credits', 'controls', 'network', 'seats'] as const;
+  const inOptions = (page?: Page) => page === 'settings' || page === 'controls' || page === 'credits' || page === 'standings';
   function show(next?: Page, focus = true) {
     if (active !== next) stopPreview();
     const prior = active;
@@ -60,6 +61,7 @@ export function menuPages(p: Preferences, change: (p: Preferences) => void, stop
     if (next) {
       get('detail-title').textContent = {
         options: 'Options',
+        standings: 'Leaderboard',
         restart: 'Restart game?',
         seats: 'Player setup',
         settings: 'Settings',
@@ -67,6 +69,7 @@ export function menuPages(p: Preferences, change: (p: Preferences) => void, stop
         controls: 'Player controls',
         network: 'Online co-op',
       }[next];
+      if (next === 'standings') void loadStandings();
       if (focus) (next === 'options' && inOptions(prior) ? get('open-' + prior) : get('page-back')).focus();
     } else if (focus && prior) {
       const trigger = get('open-' + prior);

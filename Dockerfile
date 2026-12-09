@@ -16,5 +16,6 @@ COPY --from=build /app/dist/ dist/
 COPY package.json ./
 COPY server/ server/
 COPY src/ src/
+RUN mkdir -p /app/data && chown node:node /app/data
 USER node
 CMD ["node", "--experimental-strip-types", "--disable-warning=ExperimentalWarning", "server/start.ts"]

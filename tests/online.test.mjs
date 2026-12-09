@@ -23,7 +23,7 @@ async function until(condition) {
 
 test('two real WebSocket clients share one campaign, with assigned seats, a two-player limit and replacement', async () => {
   const fixture = fileURLToPath(new URL('../src/ui/index.html', import.meta.url));
-  const server = createServer(fixture);
+  const server = createServer(fixture, ':memory:');
   await server.listen(0, '127.0.0.1');
   const url = 'http://127.0.0.1:' + server.transport.server.address().port;
   const rooms = [];
@@ -201,7 +201,7 @@ test('render interpolation keeps authoritative physics intact and snaps on rescu
 });
 
 test('a host can choose Nell and put her pane left for both clients', async () => {
-  const server = createServer(fileURLToPath(new URL('../src/ui/index.html', import.meta.url)));
+  const server = createServer(fileURLToPath(new URL('../src/ui/index.html', import.meta.url)), ':memory:');
   await server.listen(0, '127.0.0.1');
   const url = 'http://127.0.0.1:' + server.transport.server.address().port;
   const rooms = [];

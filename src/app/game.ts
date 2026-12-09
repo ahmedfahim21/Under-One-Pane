@@ -26,6 +26,7 @@ import { moveRig } from '../render/actors.ts';
 import { bridgeWorld, drawRain } from '../render/bridge.ts';
 import { buildScenes } from '../render/campaign-scene.ts';
 import { frameFilm, type Reel } from '../render/cinematics.ts';
+import { finishTime } from '../ui/standings.ts';
 import { filmDuration, followingReel, reels } from '../campaign/films.ts';
 import { creditRoll } from '../ui/credits.ts';
 import { placeLogos } from '../ui/logos.ts';
@@ -186,6 +187,9 @@ let menuDirection = 0;
 let releaseLook: (() => void) | undefined;
 const network = onlineLobby(
   (frame) => {
+    const result = get('team-finish');
+    result.hidden = !frame.finish;
+    if (frame.finish) text(result, `${frame.finish.team} · Rank ${frame.finish.place} at finish · ${finishTime(frame.finish.timeMs)}`);
     stage.dataset.ownSeat = String(frame.seat);
     arrangePanes(frame.leftGardener ?? 0);
     const previousChapter = session.chapter;
@@ -208,6 +212,7 @@ const network = onlineLobby(
     if (menu === 'title') text(get('menu-play'), 'Waiting for partner');
   },
   () => {
+    get('team-finish').hidden = true;
     delete stage.dataset.ownSeat;
     arrangePanes(localLeft);
     session = newSession();

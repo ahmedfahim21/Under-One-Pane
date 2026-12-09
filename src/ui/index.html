@@ -58,13 +58,17 @@
         <section id="page-options" hidden><nav class="menu-actions" aria-label="Options">
           <button id="open-settings" type="button">Settings</button>
           <button id="open-controls" type="button">Player controls</button>
+          <button id="open-standings" type="button">Leaderboard</button>
           <button id="open-credits" type="button">Credits</button>
         </nav>
-      <div class="scenery-picker" role="group" aria-label="Title artwork">
-      <span>Title artwork</span><button id="scenery-previous" type="button" aria-label="Previous artwork">‹</button>
-      <span id="scenery-name" class="sr-only" aria-live="polite">The palm house</span>
-      <button id="scenery-next" type="button" aria-label="Next artwork">›</button>
-    </div>
+          <div class="scenery-picker" role="group" aria-label="Title artwork">
+            <span>Title artwork</span><button id="scenery-previous" type="button" aria-label="Previous artwork">‹</button>
+            <span id="scenery-name" class="sr-only" aria-live="polite">The palm house</span>
+            <button id="scenery-next" type="button" aria-label="Next artwork">›</button>
+          </div>
+        </section>
+        <section id="page-standings" hidden><p id="standings-status" role="status"></p>
+          <table id="standings-table" hidden><thead><tr><th scope="col">Rank</th><th scope="col">Team</th><th scope="col">Time</th></tr></thead><tbody id="standings-body"></tbody></table>
         </section>
         <section id="page-restart" hidden><p>Your current checkpoint will be replaced when you select Play together. Both gardeners will start at The Vine Bridge.</p><button id="restart-setup" type="button">Choose players</button></section>
         <section id="page-seats" hidden><div id="seat-list"></div><p id="seat-status" role="status"></p><button id="seats-play" type="button">Play together</button></section>
@@ -90,7 +94,7 @@
           </dl>
         </section>
         <section id="page-network" hidden aria-label="Play online">      <section id="online" aria-label="Online co-op" hidden>
-        <div id="room-role"><p>Choose your gardener when creating a room.</p><div class="role-choices" role="group" aria-label="Room creator's gardener"><button id="room-ivo" class="seed" type="button" aria-pressed="true">Ivo</button><button id="room-nell" class="fan" type="button" aria-pressed="false">Nell</button></div></div>
+        <div id="room-role"><label class="team-name" for="team-name">Team name <small>(optional, public)</small><input id="team-name" maxlength="24" autocomplete="off" placeholder="Your team"></label><p>Choose your gardener when creating a room.</p><div class="role-choices" role="group" aria-label="Room creator's gardener"><button id="room-ivo" class="seed" type="button" aria-pressed="true">Ivo</button><button id="room-nell" class="fan" type="button" aria-pressed="false">Nell</button></div></div>
         <button type="button" id="online-device">Input · keyboard</button><div id="online-device-art"></div><div class="room-controls"><button id="create-room" type="button">Create room</button>
         <input id="room-code" aria-label="Room code" placeholder="Room code" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false">
         <button id="join-room" type="button" disabled>Join room</button>
@@ -111,7 +115,7 @@
     </div>
   </section>
   <div id="loading" class="overlay"><img src="PANE_MARK" alt=""><span class="loading-name">Under One Pane</span><progress id="loading-progress" aria-label="Game loading progress"></progress><p id="loading-status" role="status">Opening the greenhouse…</p><button id="retry-loading" type="button" hidden>Reload game</button></div>
-  <div id="win" class="overlay" hidden><div class="end-copy"><p class="folio" id="win-kicker"></p><h2 id="win-title">Across the gap</h2><hr aria-hidden="true"><p id="win-message"></p><div class="end-actions"><button id="to-title" type="button" hidden>Return to title</button><button id="again" type="button">Continue</button></div></div><p id="end-links" class="maker" hidden><span>Made by <a href="https://ahmedfahim.dev/" target="_blank" rel="noopener">Fahim Ahmed</a></span><a href="https://github.com/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="github" aria-label="GitHub" title="GitHub"></a><a href="https://x.com/ahmedfahim21_" target="_blank" rel="noopener" class="logo" data-logo="x" aria-label="X" title="X"></a><a href="https://github.com/sponsors/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="sponsor" aria-label="Sponsor on GitHub" title="Sponsor on GitHub"></a></p></div>
+  <div id="win" class="overlay" hidden><div class="end-copy"><p class="folio" id="win-kicker"></p><h2 id="win-title">Across the gap</h2><hr aria-hidden="true"><p id="win-message"></p><p id="team-finish" hidden></p><div class="end-actions"><button id="to-title" type="button" hidden>Return to title</button><button id="again" type="button">Continue</button></div></div><p id="end-links" class="maker" hidden><span>Made by <a href="https://ahmedfahim.dev/" target="_blank" rel="noopener">Fahim Ahmed</a></span><a href="https://github.com/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="github" aria-label="GitHub" title="GitHub"></a><a href="https://x.com/ahmedfahim21_" target="_blank" rel="noopener" class="logo" data-logo="x" aria-label="X" title="X"></a><a href="https://github.com/sponsors/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="sponsor" aria-label="Sponsor on GitHub" title="Sponsor on GitHub"></a></p></div>
 </main>
 <!-- MODELS -->
 <!-- SCRIPT -->

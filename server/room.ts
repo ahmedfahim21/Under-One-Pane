@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto';
+import type { openLeaderboard } from './leaderboard.ts';
+import type { Standing } from '../src/online/protocol.ts';
 import { roomVoice } from './voice.ts';
-import { Room, type Client } from '@colyseus/core';
+import { Room, ServerError, type Client } from '@colyseus/core';
 import { neutral } from '../src/core/player.ts';
 import { applyDash, newDash } from '../src/core/dash.ts';
 import { controlMode } from '../src/campaign/session.ts';
@@ -14,7 +17,12 @@ const makeSeat = () => ({
   lastInput: 0,
   pressed: { jump: false, action: false, dash: false },
 });
-export class Greenhouse extends Room {
+export abstract class Greenhouse extends Room {
+  protected abstract leaderboard: ReturnType<typeof openLeaderboard>;
+  private runId = randomUUID();
+  private runTicks = 0;
+  private team = '';
+  private finish?: Standing;
   maxClients = 2;
   private seats = [makeSeat(), makeSeat()];
   private match = newMatch();
@@ -23,7 +31,10 @@ export class Greenhouse extends Room {
   private readyToPlay = new Set<string>();
   private tick = 0;
   private voice = roomVoice();
-  onCreate(options?: { gardener?: unknown }) {
+  onCreate(options?: { gardener?: unknown; team?: unknown }) {
+    const name = typeof options?.team === 'string' ? options.team.trim().replace(/\s+/g, ' ') : '';
+    if (name.length > 24 || /[\p{Cc}\p{Cf}]/u.test(name)) throw new ServerError(400, 'Choose a team name of up to 24 visible characters.');
+    this.team = name || 'Gardeners ' + this.runId.slice(0, 6).toUpperCase();
     this.leftGardener = options?.gardener === 1 ? 1 : 0;
     this.setPrivate(true);
     this.onMessage('ready', (client) => {
@@ -49,7 +60,13 @@ export class Greenhouse extends Room {
       if (command === 'pause' || command === 'resume') this.paused = command === 'pause';
       else if (command === 'skip' && !this.paused) finishFilm(this.match);
       else if (command === 'next' || command === 'restart') {
+        const previous = this.match.session.chapter;
         chapterCommand(this.match, command);
+        if (previous === 'shutter' && this.match.session.chapter === 'bridge') {
+          this.runId = randomUUID();
+          this.runTicks = 0;
+          this.finish = undefined;
+        }
         this.paused = false;
       } else return;
       this.clearInputs();
@@ -77,7 +94,12 @@ export class Greenhouse extends Room {
           }
           return applyDash(seat.dash, input, input.dash, enabled, dt);
         });
+        const awaitingNext = s.passage.won && (s.chapter === 'bridge' ? s.state.won : s.chapter === 'cart' ? s.cart.won : s.delivery.phase === 'received');
+        if (!this.match.reel && !this.match.rideFilm && !awaitingNext && !this.finish) this.runTicks++;
         tickMatch(this.match, inputs[0], inputs[1], dt);
+        if (!this.finish && s.chapter === 'shutter' && s.delivery.phase === 'received') {
+          this.finish = this.leaderboard.finish(this.runId, this.team, this.runTicks);
+        }
         if (++this.tick % 2 === 0) this.publish();
       }
     }, 1000 / 30);
@@ -98,6 +120,7 @@ export class Greenhouse extends Room {
       if (!this.readyToPlay.has(client.sessionId)) continue;
       client.send('frame', {
         match: this.match,
+        ...(this.finish && { finish: this.finish }),
         seat: this.seats.findIndex((s) => s.id === client.sessionId) as Seat,
         count,
         leftGardener: this.leftGardener,

@@ -22,3 +22,5 @@ assets/audio/masters/
 !/assets/library/structures/
 /assets/library/structures/*
 !/assets/library/structures/braced-square-frame.glb
+
+/data/
