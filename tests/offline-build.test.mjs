@@ -24,6 +24,13 @@ test('the build ships the GLBs, surfaces and sound bank in one hashed pack besid
     assert.ok(html.indexOf('<!-- SHARE -->') < html.indexOf('<style'), 'link previews read only the start of the page');
     assert.deepEqual(await readFile(join(directory, 'share-card.jpg')), await readFile(new URL('../assets/brand/share-card.jpg', import.meta.url)));
     assert.match(html, /id="find-partner"[^>]*hidden/);
+    // The phone page shows a local poster; YouTube is only contacted by the script after a tap.
+    const phone = await readFile(join(directory, 'handoff.html'), 'utf8');
+    const markup = phone.slice(0, phone.indexOf('<script'));
+    assert.match(markup, /<button type="button" id="trailer-play">/);
+    assert.doesNotMatch(markup, /<iframe|youtube[-\w]*\.com|ytimg/i);
+    assert.match(markup, /plays from YouTube once you press play/);
+    assert.match(markup, /url\(\/share-card\.jpg\)/);
     // #online stays unhidden inside its page, so lobby layout rules must also require the page to be open.
     for (const rule of html.match(/:has\([^{]*#online[^{]*\{/g) ?? []) assert.match(rule, /#page-network:not\(\[hidden\]\)/, rule);
     const menu = html.slice(html.indexOf('<section class="front-menu"'), html.indexOf('</main>'));

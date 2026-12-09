@@ -74,6 +74,14 @@ test('the share sheet sends the invitation message with the link', async () => {
   } finally { if (original) Object.defineProperty(globalThis, 'navigator', original); else delete globalThis.navigator; }
 });
 
+test('the phone trailer embeds in privacy-enhanced mode, plays inline and hides unrelated videos', async () => {
+  const { trailerEmbed, trailerId } = await import('../src/ui/handoff.ts');
+  assert.equal(trailerId, '4HWPxJK5Zv0');
+  const url = new URL(trailerEmbed(trailerId));
+  assert.equal(url.origin + url.pathname, 'https://www.youtube-nocookie.com/embed/4HWPxJK5Zv0');
+  assert.deepEqual(Object.fromEntries(url.searchParams), { autoplay: '1', playsinline: '1', rel: '0' });
+});
+
 test('room codes are short, unambiguous and forgiving to type', () => {
   const codes = new Set(Array.from({ length: 500 }, () => newRoomCode()));
   assert.equal(codes.size, 500);
