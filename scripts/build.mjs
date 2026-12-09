@@ -26,14 +26,14 @@ const theme = await load('src/ui/theme.css', 'utf8');
 const visitor = await load('src/ui/visitor.html', 'utf8');
 const privacy = await load('src/ui/privacy.html', 'utf8');
 const consent = await load('src/ui/consent.html', 'utf8');
-const visitorPage = (title, body, script = '') => fillVisitorPage(visitor, mark, { title, body, script });
+const visitorPage = (title, body, script = '', share = false) => fillVisitorPage(visitor, mark, { title, body, script, share });
 const noticePage = (title, body) => fillVisitorPage(visitor, mark, { title, body, links: true });
 const handoffScript = await build({
   stdin: { contents: "import { showHandoff } from './handoff.ts'; showHandoff();", resolveDir: fileURLToPath(new URL('src/ui/', here)) },
   bundle: true, minify: true, write: false,
 });
 const handoffBody = await load('src/ui/handoff.html', 'utf8');
-const handoff = visitorPage('Play on a computer', handoffBody, '<script>' + handoffScript.outputFiles[0].text + '</script>');
+const handoff = visitorPage('Play on a computer', handoffBody, '<script>' + handoffScript.outputFiles[0].text + '</script>', true);
 const [template, css, motionCss, paintingTemplate, result, models, surfaces] = await Promise.all([
   load('src/ui/index.html', 'utf8'),
   load('src/ui/style.css', 'utf8'),
@@ -108,6 +108,7 @@ await Promise.all([
   writeFile(resolve(uiDirectory, 'theme.css'), theme.replace(/FONT_(SERIF|ITALIC|SANS)/g, token => hostedFonts[token])),
   ...Object.values(hostedFonts).map(async name => writeFile(resolve(uiDirectory, name), await load('assets/type/' + name))),
   writeFile(resolve(dirname(destination), 'handoff.html'), handoff),
+  load('assets/brand/share-card.jpg').then((card) => writeFile(resolve(dirname(destination), 'share-card.jpg'), card)),
   writeFile(resolve(dirname(destination), 'privacy.html'), noticePage('Privacy', '<h1>Privacy</h1>' + privacy)),
   writeFile(resolve(dirname(destination), 'consent.html'), noticePage('Voice consent', '<h1>Voice consent</h1>' + consent)),
 ]);

@@ -5,12 +5,13 @@ import type { Analytics } from './analytics.ts';
 import { teamName } from './team.ts';
 import type { Standing } from '../src/online/protocol.ts';
 import { roomVoice } from './voice.ts';
-import { Room, ServerError, type Client } from '@colyseus/core';
+import { Room, ServerError, matchMaker, type Client } from '@colyseus/core';
+import { newRoomCode } from '../src/online/room-code.ts';
 import { neutral } from '../src/core/player.ts';
 import { applyDash, newDash } from '../src/core/dash.ts';
 import { controlMode } from '../src/campaign/session.ts';
 import { newMatch, tickMatch, chapterCommand, finishFilm } from '../src/campaign/match.ts';
-import { callouts, validIntent, type Intent, type Seat } from '../src/online/protocol.ts';
+import { callouts, validIntent, type Intent, type Invitation, type Seat } from '../src/online/protocol.ts';
 
 const idle = () => ({ ...neutral, dash: false });
 const makeSeat = () => ({
@@ -26,6 +27,7 @@ export abstract class Greenhouse extends Room {
   protected abstract analytics: Analytics;
   private run = newRunClock(randomUUID());
   private team = '';
+  private named = false;
   private finish?: Standing;
   maxClients = 2;
   private seats = [makeSeat(), makeSeat()];
@@ -41,7 +43,9 @@ export abstract class Greenhouse extends Room {
     const team = teamName(options?.team, this.run.runId);
     if (team === null) throw new ServerError(400, 'Choose a team name of up to 24 visible characters.');
     this.team = team;
+    this.named = typeof options?.team === 'string' && options.team.trim() !== '';
     this.leftGardener = options?.gardener === 1 ? 1 : 0;
+    this.roomId = newRoomCode((code) => !!matchMaker.getLocalRoomById(code));
     this.setPrivate(this.roomName !== 'garden-quick');
     this.analytics.event(this.roomName === 'garden-quick' ? 'room-quick' : 'room-private');
     this.onMessage('ready', (client) => {
@@ -165,6 +169,11 @@ export abstract class Greenhouse extends Room {
         actions: this.seats.map((s) => s.input.action),
       });
     }
+  }
+  // The seat an invitation offers, or none once both gardeners are in or play has begun.
+  invitation(): Invitation {
+    const open = this.confirmed.size === 2 ? -1 : this.seats.findIndex((seat) => !seat.id);
+    return { team: this.named ? this.team : null, open: open < 0 ? null : (open as Seat) };
   }
   onJoin(client: Client) {
     const first = this.seats[this.leftGardener];

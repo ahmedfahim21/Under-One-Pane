@@ -25,3 +25,6 @@ export function validIntent(v: unknown): v is Intent {
     typeof i.dash === 'boolean'
   );
 }
+
+// What an invitation link offers before joining: the host's team name, if they chose one, and the open seat.
+export type Invitation = { team: string | null; open: Seat | null };

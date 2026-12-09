@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { createServer } from '../server/game.ts';
 import { isPhone } from '../src/ui/phone.ts';
 import { invitationLink, shareControls } from '../src/ui/share-link.ts';
+import { newRoomCode, normalizeRoomCode } from '../src/online/room-code.ts';
+import { Client } from '@colyseus/sdk';
 
 test('phone handoff keeps only the room and preserves case and encoding', () => {
   const url = 'https://game.example/?utm_source=test#progress';
@@ -59,11 +61,92 @@ test('a denied clipboard selects the whole invitation for manual sharing', async
   } finally { if (original) Object.defineProperty(globalThis, 'navigator', original); else delete globalThis.navigator; }
 });
 
+test('the share sheet sends the invitation message with the link', async () => {
+  const share = {}, copy = {}, status = {}, field = { value: 'https://game.example/?room=KXP-M4Q' };
+  const shared = [];
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { share: async (data) => { shared.push(data); } } });
+  try {
+    shareControls(share, copy, field, status, () => 'Come play with me.');
+    assert.equal(share.hidden, false);
+    await share.onclick();
+    assert.deepEqual(shared, [{ title: 'Under One Pane', text: 'Come play with me.', url: field.value }]);
+  } finally { if (original) Object.defineProperty(globalThis, 'navigator', original); else delete globalThis.navigator; }
+});
+
+test('room codes are short, unambiguous and forgiving to type', () => {
+  const codes = new Set(Array.from({ length: 500 }, () => newRoomCode()));
+  assert.equal(codes.size, 500);
+  for (const code of codes) assert.match(code, /^[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}$/);
+  const taken = new Set();
+  const first = newRoomCode((code) => { if (taken.size < 3) { taken.add(code); return true; } return false; });
+  assert.equal(taken.size, 3, 'a taken code is drawn again');
+  assert.ok(!taken.has(first));
+  assert.equal(normalizeRoomCode('kxp m4q'), 'KXP-M4Q');
+  assert.equal(normalizeRoomCode(' KXPM4Q '), 'KXP-M4Q');
+  assert.equal(normalizeRoomCode('kxp-m4q'), 'KXP-M4Q');
+  assert.equal(normalizeRoomCode(' legacy_id '), 'legacy_id', 'anything else is passed through trimmed');
+});
+
+test('entry pages fill their share slot, so a pasted invitation names the team and the open seat', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'pane-share-'));
+  await writeFile(join(dir, 'stormglass.html'), '<head><title>game</title><!-- SHARE --></head><body>game</body>');
+  await writeFile(join(dir, 'handoff.html'), '<head><title>phone</title><!-- SHARE --></head><body>phone</body>');
+  const server = createServer(join(dir, 'stormglass.html'), ':memory:');
+  await server.listen(0, '127.0.0.1');
+  const base = 'http://127.0.0.1:' + server.transport.server.address().port;
+  const meta = (html, name) => html.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)">`))?.[1];
+  const rooms = [];
+  try {
+    // Behind Caddy the request keeps its public host and reports the original protocol.
+    const plain = await (await fetch(base + '/', { headers: { 'X-Forwarded-Proto': 'https' } })).text();
+    const secure = base.replace('http:', 'https:');
+    assert.ok(plain.startsWith('<head><title>game</title><meta ') && plain.endsWith('</head><body>game</body>'));
+    assert.equal(meta(plain, 'og:title'), 'Under One Pane');
+    assert.equal(meta(plain, 'og:url'), secure + '/');
+    assert.equal(meta(plain, 'og:image'), secure + '/share-card.jpg');
+    assert.equal(meta(plain, 'twitter:card'), 'summary_large_image');
+
+    const host = await new Client(base).create('greenhouse', { gardener: 1, team: 'Tom & "Jo" <3' });
+    rooms.push(host);
+    assert.match(host.roomId, /^[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}$/);
+    const lookup = async (id) => { const response = await fetch(base + '/api/rooms/' + id); return [response.status, await response.json()]; };
+    assert.deepEqual(await lookup(host.roomId), [200, { team: 'Tom & "Jo" <3', open: 0 }]);
+    const invited = await (await fetch(base + '/?room=' + host.roomId)).text();
+    assert.equal(meta(invited, 'og:title'), 'Tom &#38; &#34;Jo&#34; &#60;3 saved you a seat');
+    assert.match(meta(invited, 'og:description'), /^Play Ivo, the seed launcher, in Under One Pane/);
+    assert.equal(meta(invited, 'og:url'), base + '/?room=' + host.roomId);
+    const phone = await (await fetch(base + '/?room=' + host.roomId, { headers: { 'User-Agent': 'iPhone' } })).text();
+    assert.ok(phone.includes('<body>phone</body>'));
+    assert.equal(meta(phone, 'og:title'), meta(invited, 'og:title'));
+
+    const unnamed = await new Client(base).create('greenhouse');
+    rooms.push(unnamed);
+    assert.deepEqual(await lookup(unnamed.roomId), [200, { team: null, open: 1 }]);
+    assert.equal(meta(await (await fetch(base + '/?room=' + unnamed.roomId)).text(), 'og:title'), 'A friend saved you a seat');
+
+    rooms.push(await new Client(base).joinById(host.roomId));
+    assert.deepEqual(await lookup(host.roomId), [200, { team: 'Tom & "Jo" <3', open: null }], 'a full room offers no seat');
+    const full = await (await fetch(base + '/?room=' + host.roomId)).text();
+    assert.equal(meta(full, 'og:title'), 'Under One Pane');
+    assert.equal(meta(full, 'og:url'), base + '/');
+    assert.deepEqual(await lookup('ZZZ-ZZZ'), [404, { error: 'That room has closed.' }]);
+    assert.deepEqual(await lookup('..%2F..%2Fetc'), [404, { error: 'That room has closed.' }]);
+  } finally {
+    await Promise.allSettled(rooms.map((room) => room.leave()));
+    await server.gracefullyShutdown(false);
+    await rm(dir, { recursive: true });
+  }
+});
+
 test('only the notice pages carry notice links, and the phone handoff carries none', async () => {
   const { fillVisitorPage } = await import('../scripts/visitor-page.mjs');
   const template = '<title>PAGE_TITLE</title><img src="PANE_MARK"><!-- ARTICLE --><!-- LINKS --><!-- BEHAVIOR -->';
   const handoff = fillVisitorPage(template, 'mark.svg', { title: 'Play on a computer', body: '<h1>Handoff</h1>', script: '<script>go()</script>' });
   assert.equal(handoff, '<title>Play on a computer</title><img src="mark.svg"><h1>Handoff</h1><script>go()</script>');
+  const slotted = '<!-- SHARE -->' + template;
+  assert.equal(fillVisitorPage(slotted, 'mark.svg', { title: 'Play on a computer', body: '', share: true }).indexOf('<!-- SHARE -->'), 0, 'the handoff keeps its share slot');
+  assert.ok(!fillVisitorPage(slotted, 'mark.svg', { title: 'Privacy', body: '', links: true }).includes('<!-- SHARE -->'), 'notice pages drop it');
   const notice = fillVisitorPage(template, 'mark.svg', { title: 'Privacy', body: '<h1>Privacy</h1>', links: true });
   assert.equal(notice, '<title>Privacy</title><img src="mark.svg"><h1>Privacy</h1><nav id="page-links"><a href="/privacy">Privacy</a><a href="/consent">Voice consent</a></nav>');
 });
