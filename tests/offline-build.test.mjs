@@ -35,7 +35,7 @@ test('the offline build embeds the shipping GLBs, mastered sound bank and valid 
       const original = await readFile(new URL('../assets/brand/' + file, import.meta.url));
       assert.ok(html.includes('data:' + type + ';base64,' + original.toString('base64')), file);
     }
-    const motion = html.slice(html.indexOf('<div class="title-plate"'), html.indexOf('<p class="maker"'));
+    const motion = html.slice(html.indexOf('<div class="title-plate"'), html.indexOf('<div class="menu-inner">'));
     assert.equal((motion.match(/class="painting-motion"/g) || []).length, 4);
     const ids = new Set(Array.from(motion.matchAll(/ id="([^"]+)"/g), (match) => match[1]));
     for (const ref of motion.matchAll(/href="#([^"]+)"|url\(#([^)]+)\)/g)) {

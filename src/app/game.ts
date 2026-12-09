@@ -133,12 +133,15 @@ const seatMenu = seatSetup(devices, layouts, localLeft, (left) => {
   clearControls();
   releaseLook?.();
 }, () => enterPlay(true));
-function openSeats() {
+let restartOnPlay = false;
+function openSeats(startOver = false) {
+  restartOnPlay = startOver;
   pages.show('seats');
   seatMenu.open();
   get('seat-list').querySelector<HTMLElement>('.role-choices [aria-pressed="true"]')?.focus();
 }
-get('open-seats').addEventListener('click', openSeats);
+get('open-seats').addEventListener('click', () => openSeats());
+get('restart-setup').addEventListener('click', () => openSeats(true));
 window.addEventListener('gamepaddisconnected', (e) => {
   if (roomDevice.seats[0].slot === e.gamepad.index) {
     roomDevice.disconnect(e.gamepad.index);
@@ -244,27 +247,24 @@ function updateMenu() {
       : chapter === 'cart'
         ? cartObjective(shown.cart)[1]
         : shutterObjective(shown.shutter)[1];
-  text(
-    get('menu-line'),
-    frontMenu === 'title' && (!pendingSave || network.room)
-      ? 'The last seeds on the block are in a drawer across the footbridge.'
-      : frontMenu === 'title' && pendingSave
-        ? `Checkpoint · ${area}. ${objectiveLine}`
-        : objectiveLine,
-  );
+  const line = get('menu-line');
+  const message = (!network.room && problem()) || (frontMenu === 'pause' ? objectiveLine
+    : frontMenu === 'title' && pendingSave && !network.room ? `Checkpoint · ${area}` : '');
+  text(line, message);
+  line.hidden = !message;
   text(
     get('menu-play'),
     frontMenu === 'title'
       ? pendingSave
         ? 'Continue from checkpoint'
-        : 'Enter the greenhouse'
+        : 'Play locally'
       : 'Resume game',
   );
   get('online').hidden = location.protocol === 'file:' || (frontMenu === 'pause' && !network.room);
   get('offline-network').hidden = location.protocol !== 'file:' || frontMenu !== 'title';
-  if (problem() && !network.room) text(get('menu-line'), problem());
   pauseButton.disabled = !ready || frontMenu === 'title';
-  get('open-seats').hidden = !!network.room;
+  get('open-seats').hidden = frontMenu !== 'pause' || !!network.room;
+  get('open-restart').hidden = frontMenu !== 'title' || !pendingSave || !!network.room;
   get('open-network').hidden = frontMenu === 'pause' && !network.room;
   get('main-title').hidden = frontMenu !== 'pause' || !!network.room;
   if (frontMenu === 'title' && new URLSearchParams(location.search).has('room')) pages.show('network', false);
@@ -285,12 +285,19 @@ function enterPlay(configured = false) {
     openSeats();
     return;
   }
-  if (frontMenu === 'title' && pendingSave) {
+  if (frontMenu === 'title' && pendingSave && restartOnPlay) {
+    session = newSession();
+    pendingSave = null;
+    resetPresentation();
+    saveCheckpoint(true);
+    get('win').hidden = true;
+  } else if (frontMenu === 'title' && pendingSave) {
     session = pendingSave;
     reel = null;
     rideFilm = null;
     pendingSave = null;
   }
+  restartOnPlay = false;
   feedback.enable();
   feedback.setPaused(false);
   feedback.effect('ui-confirm');
@@ -329,7 +336,7 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat || !ready) return;
   if (frontMenu && pages.active && (e.code === 'Escape' || e.code === 'KeyP')) {
     e.preventDefault();
-    pages.show();
+    pages.back();
     return;
   }
   if (e.target instanceof HTMLInputElement) return;
@@ -573,7 +580,7 @@ async function start() {
     const backPressed = pads.some((p) => p.buttons[1]?.pressed);
     const backEdge = backPressed && !backHeld;
     backHeld = backPressed;
-    if (frontMenu && pages.active && backEdge) pages.show();
+    if (frontMenu && pages.active && backEdge) pages.back();
     const horizontal = pads.some((p) => p.buttons[14]?.pressed || p.axes[0] < -0.68)
       ? -1
       : pads.some((p) => p.buttons[15]?.pressed || p.axes[0] > 0.68)
@@ -623,7 +630,7 @@ async function start() {
     }
     if (startEdge) {
       if (frontMenu && pages.active === 'seats') get<HTMLButtonElement>('seats-play').click();
-      else if (frontMenu && pages.active) pages.show();
+      else if (frontMenu && pages.active) pages.back();
       else if (frontMenu) enterPlay();
       else if (!get('win').hidden) winAction();
       else if (reel || rideFilm) skipFilm();

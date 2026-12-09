@@ -1,6 +1,6 @@
 import { get } from './elements.ts';
 import { defaults, storePreferences, type Preferences } from './preferences.ts';
-type Page = 'settings' | 'credits' | 'controls' | 'network' | 'seats';
+type Page = 'options' | 'restart' | 'settings' | 'credits' | 'controls' | 'network' | 'seats';
 export function menuPages(p: Preferences, change: (p: Preferences) => void, stopPreview: () => void) {
   let active: Page | undefined;
   const keys = [
@@ -46,6 +46,8 @@ export function menuPages(p: Preferences, change: (p: Preferences) => void, stop
     });
   }
   const home = get('menu-home');
+  const pages = ['options', 'restart', 'settings', 'credits', 'controls', 'network', 'seats'] as const;
+  const inOptions = (page?: Page) => page === 'settings' || page === 'controls' || page === 'credits';
   function show(next?: Page, focus = true) {
     if (active !== next) stopPreview();
     const prior = active;
@@ -53,29 +55,35 @@ export function menuPages(p: Preferences, change: (p: Preferences) => void, stop
     home.hidden = !!next;
     get('menu-detail').hidden = !next;
     document.body.classList.toggle('menu-detail-open', !!next);
-    for (const id of ['settings', 'credits', 'controls', 'network', 'seats'] as const)
+    for (const id of pages)
       get('page-' + id).hidden = id !== next;
     if (next) {
       get('detail-title').textContent = {
+        options: 'Options',
+        restart: 'Restart game?',
         seats: 'Player setup',
         settings: 'Settings',
         credits: 'Credits',
         controls: 'Player controls',
         network: 'Online co-op',
       }[next];
-      if (focus) get('page-back').focus();
-    } else if (focus && prior) get('open-' + prior).focus();
+      if (focus) (next === 'options' && inOptions(prior) ? get('open-' + prior) : get('page-back')).focus();
+    } else if (focus && prior) {
+      const trigger = get('open-' + prior);
+      (trigger.offsetParent ? trigger : get('menu-play')).focus();
+    }
   }
-  for (const id of ['settings', 'credits', 'controls', 'network', 'seats'] as const)
+  for (const id of pages)
     get('open-' + id).addEventListener('click', () => show(id));
-  get('page-back').addEventListener('click', () => show());
+  function back() { show(inOptions(active) ? 'options' : undefined); }
+  get('page-back').addEventListener('click', back);
   get('restore-settings').addEventListener('click', () => {
     Object.assign(p, defaults);
     save();
   });
   apply();
   return {
-    show,
+    show, back,
     get active() {
       return active;
     },

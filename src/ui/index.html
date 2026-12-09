@@ -37,33 +37,36 @@
   </div>
   <section class="front-menu" id="front-menu" hidden aria-labelledby="menu-title">
     <div class="title-plate" id="title-plate" aria-hidden="true"><!-- TITLE PAINTINGS --></div>
-    <p class="maker" id="menu-maker"><span>Made by <a href="https://ahmedfahim.dev/" target="_blank" rel="noopener">Fahim Ahmed</a></span><a href="https://github.com/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="github" aria-label="GitHub" title="GitHub"></a><a href="https://x.com/ahmedfahim21_" target="_blank" rel="noopener" class="logo" data-logo="x" aria-label="X" title="X"></a><a href="https://github.com/sponsors/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="sponsor" aria-label="Sponsor on GitHub" title="Sponsor on GitHub"></a>
-      <span class="scenery-picker" role="group" aria-label="Title artwork">
-      <button id="scenery-previous" type="button" aria-label="Previous artwork">‹</button>
-      <span id="scenery-name" class="sr-only" aria-live="polite">The palm house</span>
-      <button id="scenery-next" type="button" aria-label="Next artwork">›</button>
-    </span>
-    </p>
     <div class="menu-inner">
       <div class="menu-mast"><img src="PANE_MARK" alt=""><p id="menu-chapter" class="folio" hidden></p></div>
       <div id="menu-home">
         <h1 id="menu-title">Under One Pane</h1>
         <div class="title-lockup" aria-hidden="true"><span class="lockup-under">Under</span><span id="lockup-name">One Pane</span></div>
-        <p id="menu-line">The last seeds on the block are in a drawer across the footbridge.</p>
+        <p id="menu-line" hidden></p>
         <nav class="menu-actions" aria-label="Game menu">
-          <button id="menu-play" type="button">Enter the greenhouse</button>
+          <button id="menu-play" type="button">Play locally</button>
           <button id="open-network" type="button">Online co-op</button>
           <button id="open-seats" type="button">Player setup</button>
-          <button id="open-settings" type="button">Settings</button>
-          <button id="open-controls" type="button">Player controls</button>
-          <button id="open-credits" type="button">Credits</button>
+          <button id="open-restart" type="button" hidden>Restart game</button>
+          <button id="open-options" type="button">Options</button>
           <button id="reset" type="button" disabled>Restart chapter</button>
           <button id="main-title" type="button" hidden>Save and return to title</button>
         </nav>
-        <p class="play-format">Local split screen <i aria-hidden="true"></i> Two players</p>
       </div>
       <div id="menu-detail" hidden>
         <button id="page-back" type="button">← Back</button><h2 id="detail-title">Settings</h2>
+        <section id="page-options" hidden><nav class="menu-actions" aria-label="Options">
+          <button id="open-settings" type="button">Settings</button>
+          <button id="open-controls" type="button">Player controls</button>
+          <button id="open-credits" type="button">Credits</button>
+        </nav>
+      <div class="scenery-picker" role="group" aria-label="Title artwork">
+      <span>Title artwork</span><button id="scenery-previous" type="button" aria-label="Previous artwork">‹</button>
+      <span id="scenery-name" class="sr-only" aria-live="polite">The palm house</span>
+      <button id="scenery-next" type="button" aria-label="Next artwork">›</button>
+    </div>
+        </section>
+        <section id="page-restart" hidden><p>Your current checkpoint will be replaced when you select Play together. Both gardeners will start at The Vine Bridge.</p><button id="restart-setup" type="button">Choose players</button></section>
         <section id="page-seats" hidden><div id="seat-list"></div><p id="seat-status" role="status"></p><button id="seats-play" type="button">Play together</button></section>
         <section id="page-settings" hidden aria-label="Settings">
         <fieldset><legend>Audio mix</legend><label class="setting" for="opt-master"><span>Master volume</span><output id="amount-master" for="opt-master"></output><input type="range" id="opt-master" min="0" max="100" step="5"></label><label class="setting" for="opt-music"><span>Bells and music</span><output id="amount-music" for="opt-music"></output><input id="opt-music" type="range" min="0" max="100" step="5"></label>
