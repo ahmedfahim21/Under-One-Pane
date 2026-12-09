@@ -6,7 +6,6 @@ dist/
 
 assets/audio/masters/
 
-.vercel/
 /deploy.md
 
 # Keep raw Tripo exports local. These four working-library models ship in the game.

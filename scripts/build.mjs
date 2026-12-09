@@ -86,17 +86,8 @@ const embeddedTheme = theme
   .replace('FONT_SANS', 'data:font/ttf;base64,' + sans.toString('base64'));
 const sheet = embedPaintings(css + '\n' + motionCss);
 const hostedFonts = { FONT_SERIF: 'old-standard.ttf', FONT_ITALIC: 'old-standard-italic.ttf', FONT_SANS: 'archivo-narrow.ttf' };
-const analyticsPath = process.env.VERCEL_ANALYTICS_PATH || '';
-if (analyticsPath && !/^(\/[a-zA-Z0-9_-]+)+$/.test(analyticsPath)) {
-  throw new Error('VERCEL_ANALYTICS_PATH must be a path such as /_vercel/insights');
-}
-const analytics = analyticsPath
-  ? `<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
-<script defer src="${analyticsPath}/script.js"></script>`
-  : '';
 const output = template
   .replace('<!-- PRIVACY -->', () => privacy).replace('<!-- CONSENT -->', () => consent)
-  .replace('<!-- ANALYTICS -->', () => analytics)
   .replace('<!-- TITLE PAINTINGS -->', () => embedPaintings(paintingTemplate))
   .replaceAll('PANE_MARK', () => mark)
   .replace('<!-- STYLE -->', () => `<style id="pane-theme">/* ${serifLicense}\n${sansLicense} */\n${embeddedTheme}</style><style>${sheet}</style>`)

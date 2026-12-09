@@ -15,7 +15,7 @@ test('the build ships the GLBs, surfaces and sound bank in one hashed pack besid
     await promisify(execFile)(process.execPath, [
       fileURLToPath(new URL('../scripts/build.mjs', import.meta.url)),
       file,
-    ], { env: { ...process.env, VERCEL_ANALYTICS_PATH: '' } });
+    ]);
     const html = await readFile(file, 'utf8');
     assert.ok(html.includes('<title>Under One Pane</title>'));
     const menu = html.slice(html.indexOf('<section class="front-menu"'), html.indexOf('</main>'));
@@ -137,25 +137,6 @@ test('the build ships the GLBs, surfaces and sound bank in one hashed pack besid
     const script = html.match(/<script>([\s\S]+?)<\/script>/);
     assert.ok(script, 'inline game script');
     assert.doesNotThrow(() => new Script(script[1]));
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
-test('production HTML can load Vercel Analytics through the same origin', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'stormglass-analytics-'));
-  try {
-    const file = join(directory, 'game.html');
-    const build = [fileURLToPath(new URL('../scripts/build.mjs', import.meta.url)), file];
-    await promisify(execFile)(process.execPath, build, {
-      env: { ...process.env, VERCEL_ANALYTICS_PATH: '/insights-abc123' },
-    });
-    const html = await readFile(file, 'utf8');
-    assert.equal(html.match(/<script defer src="\/insights-abc123\/script\.js"><\/script>/g)?.length, 1);
-    assert.ok(html.indexOf('window.vaq') < html.indexOf('/insights-abc123/script.js'));
-    await assert.rejects(promisify(execFile)(process.execPath, build, {
-      env: { ...process.env, VERCEL_ANALYTICS_PATH: 'https://external.example' },
-    }), /VERCEL_ANALYTICS_PATH must be a path/);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
