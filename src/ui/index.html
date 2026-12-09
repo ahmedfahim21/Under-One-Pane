@@ -105,10 +105,13 @@
             <div class="pair-seat seed" id="pair-0"><button id="room-ivo" class="pair-pick" type="button" aria-pressed="true"><span class="pair-name">Ivo</span><small>Seed launcher</small></button><p class="pair-state"></p><div class="pair-slot"></div></div>
             <div class="pair-seat fan" id="pair-1"><button id="room-nell" class="pair-pick" type="button" aria-pressed="false"><span class="pair-name">Nell</span><small>Hand-cranked fan</small></button><p class="pair-state"></p><div class="pair-slot"></div></div>
           </div>
-          <div id="room-host">
-            <label class="team-name" for="team-name">Team name <small>(optional, shown on the leaderboard and your invitation)</small><input id="team-name" maxlength="24" autocomplete="off" placeholder="Choose for us"></label>
-            <div class="room-controls"><button type="button" class="primary-action" id="create-room">Open a room</button><button id="find-partner" type="button" hidden>Find a partner</button></div>
-            <div id="room-code-entry" class="code-line"><label for="room-code">Got a code from a friend?</label><input id="room-code" placeholder="KXP-M4Q" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="join-room" type="button">Join</button></div>
+          <div id="room-host" class="room-paths">
+            <div class="room-path"><h3>Start a room</h3>
+              <label class="team-name" for="team-name">Team name <small>(optional, shown on the leaderboard and your invitation)</small><input id="team-name" maxlength="24" autocomplete="off" placeholder="Choose for us"></label>
+              <div class="room-controls"><button type="button" class="primary-action" id="create-room">Open a room</button><button id="find-partner" type="button" hidden>Find a partner</button></div></div>
+            <div class="room-path" id="room-code-entry"><h3>Join a friend</h3>
+              <label class="code-field" for="room-code">Room code <small>You take the seat your friend left open.</small><input id="room-code" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+              <div class="room-controls"><button id="join-room" class="primary-action" type="button">Join room</button></div></div>
           </div>
           <div id="room-share" class="invite-card" hidden><p class="folio">This seat is for your friend</p><p id="invite-code" class="invite-code"></p><div class="share-row"><button id="share-room" class="primary-action" type="button">Share invite</button><button id="copy-room" type="button">Copy link</button></div><label class="invite-link" for="invite-address">Invitation link<input id="invite-address" readonly></label><p id="share-status" role="status"></p><p id="local-invite-note" hidden>This link opens on this computer. To invite another device, open the game using the server’s network address.</p></div>
           <div id="room-invited" class="invite-card" hidden><button id="accept-invite" class="primary-action" type="button">Take this seat</button></div>

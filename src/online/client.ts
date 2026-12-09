@@ -101,7 +101,7 @@ export function onlineLobby(onFrame: (frame: Frame) => void, onExit: (reason: st
       if (inviteCheck === 'unchecked') return 'A friend invited you to their room.';
       return `${invitation?.team ?? 'A friend'} saved you a seat. You play together, each on your own computer.`;
     }
-    return 'Pick your gardener and open a room. Your friend gets a link and joins from their own computer, nothing to install.';
+    return 'Play together, each on your own computer. Start a room and send your friend the link, or join theirs with a code.';
   }
   function place(card: HTMLElement, seat: HTMLElement | undefined) {
     const slot = seat?.querySelector('.pair-slot');
