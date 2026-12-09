@@ -6,7 +6,6 @@ export function showHandoff() {
   if (location.protocol === 'file:') {
     get('handoff-copy').textContent = 'Send this downloaded game file to your computer. Open it there for local co-op with a keyboard or controllers.';
     get('handoff-actions').hidden = true;
-    get('page-links').hidden = true;
   } else {
     const field = get<HTMLInputElement>('handoff-link');
     field.value = invitationLink(location.href, room);

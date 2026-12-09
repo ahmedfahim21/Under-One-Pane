@@ -58,3 +58,12 @@ test('a denied clipboard selects the whole invitation for manual sharing', async
     assert.match(status.textContent, /selected/);
   } finally { if (original) Object.defineProperty(globalThis, 'navigator', original); else delete globalThis.navigator; }
 });
+
+test('only the notice pages carry notice links, and the phone handoff carries none', async () => {
+  const { fillVisitorPage } = await import('../scripts/visitor-page.mjs');
+  const template = '<title>PAGE_TITLE</title><img src="PANE_MARK"><!-- ARTICLE --><!-- LINKS --><!-- BEHAVIOR -->';
+  const handoff = fillVisitorPage(template, 'mark.svg', { title: 'Play on a computer', body: '<h1>Handoff</h1>', script: '<script>go()</script>' });
+  assert.equal(handoff, '<title>Play on a computer</title><img src="mark.svg"><h1>Handoff</h1><script>go()</script>');
+  const notice = fillVisitorPage(template, 'mark.svg', { title: 'Privacy', body: '<h1>Privacy</h1>', links: true });
+  assert.equal(notice, '<title>Privacy</title><img src="mark.svg"><h1>Privacy</h1><nav id="page-links"><a href="/privacy">Privacy</a><a href="/consent">Voice consent</a></nav>');
+});

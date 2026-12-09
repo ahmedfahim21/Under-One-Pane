@@ -31,6 +31,7 @@ assets/audio/masters/
 assets/audio/masters/**
 !scripts/
 !scripts/build.mjs
+!scripts/visitor-page.mjs
 !server/
 !server/**
 !src/

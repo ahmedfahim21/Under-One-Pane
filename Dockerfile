@@ -4,7 +4,7 @@ COPY package.json pnpm-lock.yaml ./
 RUN corepack enable && pnpm install --frozen-lockfile
 COPY assets/ assets/
 COPY src/ src/
-COPY scripts/build.mjs scripts/build.mjs
+COPY scripts/build.mjs scripts/visitor-page.mjs scripts/
 ARG VERCEL_ANALYTICS_PATH
 RUN pnpm build && pnpm prune --prod
 

@@ -2,6 +2,7 @@ import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fillVisitorPage } from './visitor-page.mjs';
 const here = new URL('../', import.meta.url);
 const load = (file, encoding) => readFile(new URL(file, here), encoding);
 const assets = Object.entries(JSON.parse(await load('assets/models.json', 'utf8')));
@@ -27,8 +28,8 @@ const theme = await load('src/ui/theme.css', 'utf8');
 const visitor = await load('src/ui/visitor.html', 'utf8');
 const privacy = await load('src/ui/privacy.html', 'utf8');
 const consent = await load('src/ui/consent.html', 'utf8');
-const visitorPage = (title, body, script = '') => visitor.replaceAll('PANE_MARK', mark)
-  .replace('PAGE_TITLE', title).replace('<!-- ARTICLE -->', () => body).replace('<!-- BEHAVIOR -->', () => script);
+const visitorPage = (title, body, script = '') => fillVisitorPage(visitor, mark, { title, body, script });
+const noticePage = (title, body) => fillVisitorPage(visitor, mark, { title, body, links: true });
 const handoffScript = await build({
   stdin: { contents: "import { showHandoff } from './handoff.ts'; showHandoff();", resolveDir: fileURLToPath(new URL('src/ui/', here)) },
   bundle: true, minify: true, write: false,
@@ -124,7 +125,7 @@ await Promise.all([
   writeFile(resolve(uiDirectory, 'theme.css'), theme.replace(/FONT_(SERIF|ITALIC|SANS)/g, token => hostedFonts[token])),
   ...Object.values(hostedFonts).map(async name => writeFile(resolve(uiDirectory, name), await load('assets/type/' + name))),
   writeFile(resolve(dirname(destination), 'handoff.html'), handoff),
-  writeFile(resolve(dirname(destination), 'privacy.html'), visitorPage('Privacy', '<h1>Privacy</h1>' + privacy)),
-  writeFile(resolve(dirname(destination), 'consent.html'), visitorPage('Voice consent', '<h1>Voice consent</h1>' + consent)),
+  writeFile(resolve(dirname(destination), 'privacy.html'), noticePage('Privacy', '<h1>Privacy</h1>' + privacy)),
+  writeFile(resolve(dirname(destination), 'consent.html'), noticePage('Voice consent', '<h1>Voice consent</h1>' + consent)),
 ]);
 console.log(`Wrote ${destination}`);
