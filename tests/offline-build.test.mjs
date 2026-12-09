@@ -24,6 +24,8 @@ test('the build ships the GLBs, surfaces and sound bank in one hashed pack besid
     assert.ok(html.indexOf('<!-- SHARE -->') < html.indexOf('<style'), 'link previews read only the start of the page');
     assert.deepEqual(await readFile(join(directory, 'share-card.jpg')), await readFile(new URL('../assets/brand/share-card.jpg', import.meta.url)));
     assert.match(html, /id="find-partner"[^>]*hidden/);
+    // #online stays unhidden inside its page, so lobby layout rules must also require the page to be open.
+    for (const rule of html.match(/:has\([^{]*#online[^{]*\{/g) ?? []) assert.match(rule, /#page-network:not\(\[hidden\]\)/, rule);
     const menu = html.slice(html.indexOf('<section class="front-menu"'), html.indexOf('</main>'));
     assert.doesNotMatch(menu, /rooftop conservatory/i);
     assert.ok(menu.includes('<h1 id="menu-title">Under One Pane</h1>'));

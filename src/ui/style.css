@@ -420,11 +420,11 @@ body.large-captions #story{font-size:clamp(20px,2.15vw,30px)}
 .story.spoken:not(:empty){opacity:1;animation:none!important;width:fit-content;max-width:74%;margin-inline:auto;padding:.28em .85em;background:var(--glass);text-wrap:balance}
 
 /* Online co-op: the two gardeners side by side. The empty seat holds the invitation. */
-.menu-inner:has(#online:not([hidden])){width:min(54rem,92vw)}
+.menu-inner:has(#page-network:not([hidden]) #online:not([hidden])){width:min(54rem,92vw)}
 #menu-detail #page-network,#menu-detail #online{max-width:none}
-.front-menu:has(#online:not([hidden])){justify-content:center}
-.menu-detail-open .front-menu:has(#online:not([hidden])){background:linear-gradient(var(--scrim),var(--ink-950) 84%)}
-.menu-detail-open .front-menu:has(#online:not([hidden])) .title-plate{filter:brightness(.36) saturate(.67)}
+.front-menu:has(#page-network:not([hidden]) #online:not([hidden])){justify-content:center}
+.menu-detail-open .front-menu:has(#page-network:not([hidden]) #online:not([hidden])){background:linear-gradient(var(--scrim),var(--ink-950) 84%)}
+.menu-detail-open .front-menu:has(#page-network:not([hidden]) #online:not([hidden])) .title-plate{filter:brightness(.36) saturate(.67)}
 #online .lobby-lead{font:400 var(--text-xl)/1.4 var(--serif);color:var(--paper-2);max-width:44ch;margin:0 0 var(--space-4);text-wrap:balance}
 .room-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block:var(--rule) solid var(--line);margin-bottom:var(--space-4)}
 .pair-seat{position:relative;isolation:isolate;min-width:0;min-height:clamp(12rem,30vh,17rem);padding:var(--space-4) var(--space-5) var(--space-4);display:flex;flex-direction:column;justify-content:flex-end;gap:var(--space-2)}
