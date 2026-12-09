@@ -22,16 +22,25 @@ const surfaceFiles = ['wood', 'brick', 'iron', 'soil', 'roof-slate', 'landing-sl
     'silk-moth.webp',
     'yard-setts.jpg',
   );
+const mark = 'data:image/svg+xml;base64,' + (await load('assets/brand/pane-mark.svg')).toString('base64');
+const visitor = await load('src/ui/visitor.html', 'utf8');
+const privacy = await load('src/ui/privacy.html', 'utf8');
+const consent = await load('src/ui/consent.html', 'utf8');
+const visitorPage = (title, body, script = '') => visitor.replaceAll('PANE_MARK', mark)
+  .replace('PAGE_TITLE', title).replace('<!-- ARTICLE -->', () => body).replace('<!-- BEHAVIOR -->', () => script);
+const handoffScript = await build({ entryPoints: [fileURLToPath(new URL('src/ui/handoff.ts', here))], bundle: true, minify: true, write: false });
+const handoff = visitorPage('Play on a computer', await load('src/ui/handoff.html', 'utf8'), '<script>' + handoffScript.outputFiles[0].text + '</script>');
 const [template, css, motionCss, paintingTemplate, result, models, surfaces] = await Promise.all([
   load('src/ui/index.html', 'utf8'),
   load('src/ui/style.css', 'utf8'),
   load('src/ui/title-motion.css', 'utf8'),
   load('src/ui/title-paintings.html', 'utf8'),
   build({
-    entryPoints: [fileURLToPath(new URL('src/app/game.ts', here))],
+    entryPoints: [fileURLToPath(new URL('src/app/entry.ts', here))],
     bundle: true,
     write: false,
     format: 'iife',
+    define: { PHONE_PAGE: JSON.stringify(handoff) },
     minify: true,
     legalComments: 'inline',
     target: 'es2022',
@@ -57,7 +66,6 @@ const [serif, italic, sans, serifLicense, sansLicense] = await Promise.all([
   load('assets/type/old-standard-license.txt', 'utf8'),
   load('assets/type/archivo-narrow-license.txt', 'utf8'),
 ]);
-const mark = 'data:image/svg+xml;base64,' + (await load('assets/brand/pane-mark.svg')).toString('base64');
 const paintings = {
   PANE_ART: 'palm-house',
   PANE_VINE_DETAIL: 'palm-vine-detail',
@@ -90,6 +98,7 @@ const analytics = analyticsPath
 <script defer src="${analyticsPath}/script.js"></script>`
   : '';
 const output = template
+  .replace('<!-- PRIVACY -->', () => privacy).replace('<!-- CONSENT -->', () => consent)
   .replace('<!-- ANALYTICS -->', () => analytics)
   .replace('<!-- TITLE PAINTINGS -->', () => embedPaintings(paintingTemplate))
   .replaceAll('PANE_MARK', () => mark)
@@ -102,5 +111,10 @@ const output = template
 const outputPath = process.argv.slice(2).find((argument) => argument !== '--');
 const destination = outputPath ? resolve(outputPath) : fileURLToPath(new URL('dist/stormglass.html', here));
 await mkdir(dirname(destination), { recursive: true });
-await writeFile(destination, output);
+await Promise.all([
+  writeFile(destination, output),
+  writeFile(resolve(dirname(destination), 'handoff.html'), handoff),
+  writeFile(resolve(dirname(destination), 'privacy.html'), visitorPage('Privacy', '<h1>Privacy</h1>' + privacy)),
+  writeFile(resolve(dirname(destination), 'consent.html'), visitorPage('Voice consent', '<h1>Voice consent</h1>' + consent)),
+]);
 console.log(`Wrote ${destination}`);
