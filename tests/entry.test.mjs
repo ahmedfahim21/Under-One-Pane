@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from '../server/game.ts';
@@ -57,4 +57,41 @@ test('a denied clipboard selects the whole invitation for manual sharing', async
     assert.equal(field.selected, field.value);
     assert.match(status.textContent, /selected/);
   } finally { if (original) Object.defineProperty(globalThis, 'navigator', original); else delete globalThis.navigator; }
+});
+
+test('only the notice pages carry notice links, and the phone handoff carries none', async () => {
+  const { fillVisitorPage } = await import('../scripts/visitor-page.mjs');
+  const template = '<title>PAGE_TITLE</title><img src="PANE_MARK"><!-- ARTICLE --><!-- LINKS --><!-- BEHAVIOR -->';
+  const handoff = fillVisitorPage(template, 'mark.svg', { title: 'Play on a computer', body: '<h1>Handoff</h1>', script: '<script>go()</script>' });
+  assert.equal(handoff, '<title>Play on a computer</title><img src="mark.svg"><h1>Handoff</h1><script>go()</script>');
+  const notice = fillVisitorPage(template, 'mark.svg', { title: 'Privacy', body: '<h1>Privacy</h1>', links: true });
+  assert.equal(notice, '<title>Privacy</title><img src="mark.svg"><h1>Privacy</h1><nav id="page-links"><a href="/privacy">Privacy</a><a href="/consent">Voice consent</a></nav>');
+});
+
+test('hashed asset packs are served for a year and other asset paths are not found', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'pane-pack-'));
+  await writeFile(join(dir, 'stormglass.html'), '<title>stormglass</title>');
+  await mkdir(join(dir, 'assets'));
+  await writeFile(join(dir, 'assets', '0123456789abcdef.pack'), Buffer.from([1, 2, 3, 4]));
+  await writeFile(join(dir, 'secret.txt'), 'private');
+  const server = createServer(join(dir, 'stormglass.html'), ':memory:');
+  await server.listen(0, '127.0.0.1');
+  const base = 'http://127.0.0.1:' + server.transport.server.address().port;
+  try {
+    const pack = await fetch(base + '/assets/0123456789abcdef.pack');
+    assert.equal(pack.status, 200);
+    assert.deepEqual([...new Uint8Array(await pack.arrayBuffer())], [1, 2, 3, 4]);
+    assert.equal(pack.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+    assert.equal(pack.headers.get('content-type'), 'application/octet-stream');
+    for (const path of ['/assets/fedcba9876543210.pack', '/assets/..%2Fsecret.txt', '/assets/0123456789ABCDEF.pack', '/assets/0123.pack']) {
+      const response = await fetch(base + path);
+      assert.equal(response.status, 404, path);
+      await response.arrayBuffer();
+    }
+    const page = await fetch(base + '/');
+    assert.equal(await page.text(), '<title>stormglass</title>');
+  } finally {
+    await server.gracefullyShutdown(false);
+    await rm(dir, { recursive: true });
+  }
 });

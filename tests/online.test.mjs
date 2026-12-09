@@ -223,7 +223,7 @@ test('a host can choose Nell and put her pane left for both clients', async () =
     const a = observe(host);
     await until(() => a.frame?.count === 1);
     assert.deepEqual(a.frame, {
-      match: newMatch(), seat: 1, leftGardener: 1, count: 1, ready: [false, false], started: false, paused: false, actions: [false, false],
+      match: newMatch(), run: { ms: 0, chapterMs: 0, chapters: {} }, seat: 1, leftGardener: 1, count: 1, ready: [false, false], started: false, paused: false, actions: [false, false],
     });
     const guest = await new Client(url).joinById(host.roomId, { gardener: 1 });
     rooms.push(guest);
@@ -318,6 +318,35 @@ test('partner signals reach both players, identify the sender, and require an ac
     ]);
   } finally {
     await Promise.allSettled(rooms.map(room => room.leave()));
+    await server.gracefullyShutdown(false);
+  }
+});
+
+test('a player who drops mid-join frees the room instead of taking the server down', async () => {
+  const server = createServer(fileURLToPath(new URL('../src/ui/index.html', import.meta.url)), ':memory:');
+  await server.listen(0, '127.0.0.1');
+  const port = server.transport.server.address().port;
+  const unhandled = [];
+  const record = (reason) => unhandled.push(reason);
+  process.on('unhandledRejection', record);
+  try {
+    const seat = await fetch(`http://127.0.0.1:${port}/matchmake/create/greenhouse`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}',
+    }).then((response) => response.json());
+    const socket = new WebSocket(`ws://127.0.0.1:${port}/${seat.processId}/${seat.roomId}?sessionId=${seat.sessionId}`);
+    await new Promise((resolve, reject) => {
+      socket.onopen = () => socket.close();
+      socket.onclose = resolve;
+      socket.onerror = reject;
+    });
+    await wait(300);
+    assert.deepEqual(unhandled, []);
+    const host = await new Client(`ws://127.0.0.1:${port}`).create('greenhouse');
+    const guest = await new Client(`ws://127.0.0.1:${port}`).joinById(host.roomId);
+    assert.ok(host.sessionId && guest.sessionId);
+    await Promise.all([host.leave(), guest.leave()]);
+  } finally {
+    process.off('unhandledRejection', record);
     await server.gracefullyShutdown(false);
   }
 });

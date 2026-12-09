@@ -6,7 +6,6 @@
 <link rel="icon" href="PANE_MARK" type="image/svg+xml">
 <title>Under One Pane</title>
 <!-- STYLE -->
-<!-- ANALYTICS -->
 </head>
 <body class="in-menu title-screen">
 <main id="stage" aria-label="Under One Pane co-op" tabindex="-1">
@@ -18,6 +17,7 @@
   <section class="mission" aria-label="Shared objective">
     <div class="chapter-line"><span class="steps" aria-hidden="true"><i></i><i></i><i></i></span><p id="chapter">The Vine Bridge</p></div>
     <p id="objective">Loading the rooftop…</p>
+    <p id="run-timer" hidden><span id="run-total"></span><span id="run-chapter"></span></p>
     <p id="connection" hidden></p>
     <div class="opening-meter" id="opening-meter" aria-label="Shutter alignment" hidden><span></span><i id="opening-needle"></i></div>
   </section>
@@ -55,6 +55,7 @@
           <button id="reset" type="button" disabled>Restart chapter</button>
           <button id="main-title" type="button" hidden>Save and return to title</button>
         </nav>
+        <div id="asset-status" hidden><progress id="asset-progress" aria-label="Game files downloaded"></progress><p id="asset-text" role="status"></p></div>
       </div>
       <div id="menu-detail" hidden>
         <button id="page-back" type="button">← Back</button><h2 id="detail-title">Settings</h2>
@@ -65,17 +66,14 @@
           <button id="open-privacy" type="button">Privacy</button><button id="open-consent" type="button">Voice consent</button>
           <button id="open-credits" type="button">Credits</button>
         </nav>
-          <div class="scenery-picker" role="group" aria-label="Title artwork">
-            <span>Title artwork</span><button id="scenery-previous" type="button" aria-label="Previous artwork">‹</button>
-            <span id="scenery-name" class="sr-only" aria-live="polite">The palm house</span>
-            <button id="scenery-next" type="button" aria-label="Next artwork">›</button>
-          </div>
         </section>
-        <section id="page-standings" hidden><p id="standings-status" role="status"></p>
+        <section id="page-standings" hidden><div class="board-tabs" role="group" aria-label="Board"><button type="button" data-board="online" aria-pressed="true">Online</button><button type="button" data-board="local" aria-pressed="false">Local</button></div>
+          <div class="board-tabs" role="group" aria-label="Times"><button type="button" data-part="overall" aria-pressed="true">Campaign</button><button type="button" data-part="bridge" aria-pressed="false">Vine Bridge</button><button type="button" data-part="cart" aria-pressed="false">Runaway Cart</button><button type="button" data-part="shutter" aria-pressed="false">Last Shutter</button></div>
+          <p id="standings-status" role="status"></p>
           <table id="standings-table" hidden><thead><tr><th scope="col">Rank</th><th scope="col">Team</th><th scope="col">Time</th></tr></thead><tbody id="standings-body"></tbody></table>
         </section>
         <section id="page-restart" hidden><p>Your current checkpoint will be replaced when you select Play together. Both gardeners will start at The Vine Bridge.</p><button id="restart-setup" type="button">Choose players</button></section>
-        <section id="page-seats" hidden><div id="seat-list"></div><p id="seat-status" role="status"></p><button id="seats-play" type="button">Play together</button></section>
+        <section id="page-seats" hidden><div id="seat-list"></div><label class="team-name" for="local-team">Team name <small>(optional, public local board)</small><input id="local-team" maxlength="24" autocomplete="off" placeholder="Choose for us"></label><p id="seat-status" role="status"></p><button id="seats-play" type="button">Play together</button></section>
         <section id="page-settings" hidden aria-label="Settings">
         <fieldset><legend>Audio mix</legend><label class="setting" for="opt-master"><span>Master volume</span><output id="amount-master" for="opt-master"></output><input type="range" id="opt-master" min="0" max="100" step="5"></label><label class="setting" for="opt-music"><span>Bells and music</span><output id="amount-music" for="opt-music"></output><input id="opt-music" type="range" min="0" max="100" step="5"></label>
         <label class="setting" for="opt-voice"><span>Voices</span><output id="amount-voice" for="opt-voice"></output><input type="range" id="opt-voice" min="0" max="100" step="5"></label><label class="setting" for="opt-effects"><span>Sound effects</span><output id="amount-effects" for="opt-effects"></output><input type="range" id="opt-effects" min="0" max="100" step="5"></label><label class="setting" for="opt-ambience"><span>Ambience</span><output id="amount-ambience" for="opt-ambience"></output><input type="range" id="opt-ambience" min="0" max="100" step="5"></label>
@@ -83,6 +81,7 @@
         <fieldset><legend>Camera and subtitles</legend><label class="setting" for="opt-sensitivity"><span>Look sensitivity</span><output id="amount-sensitivity" for="opt-sensitivity"></output><input type="range" id="opt-sensitivity" min="25" max="200" step="5"></label>
         <label class="check"><input type="checkbox" id="opt-captions" checked> Show subtitles</label>
         <label class="check"><input type="checkbox" id="opt-largeText"> Larger subtitles</label></fieldset>
+        <fieldset><legend>Graphics</legend><div class="board-tabs" role="group" aria-label="Graphics quality"><button type="button" data-graphics="auto" aria-pressed="true">Auto</button><button type="button" data-graphics="high" aria-pressed="false">High</button><button type="button" data-graphics="balanced" aria-pressed="false">Balanced</button><button type="button" data-graphics="low" aria-pressed="false">Low</button></div><p class="setting-note">Auto lowers the resolution when frames run slow. Balanced and Low also soften shadows.</p></fieldset>
         <button id="restore-settings" type="button">Restore defaults</button><p id="settings-status" role="status"></p></section>
         <section id="page-controls" hidden aria-label="Default controls">
           <table><thead><tr><th scope="col">Input</th><th scope="col">Move</th><th scope="col">Tool</th><th scope="col">Jump</th><th scope="col">Dash</th></tr></thead><tbody>
@@ -114,7 +113,6 @@
           <div id="room-setup" hidden><button type="button" id="online-device">Input · keyboard</button><div id="online-device-art"></div><div id="lobby-voice"></div></div>
           <div class="room-controls"><button id="confirm-ready" class="primary-action" type="button" hidden>Ready to play</button><button id="leave-room" type="button" hidden>Leave room</button></div>
         </section>
-      <p id="offline-network" hidden>For network co-op, run <code>pnpm start</code> in the game folder and open <a href="http://localhost:2567">the local server</a>.</p>
 </section>
         <section id="page-credits" hidden aria-label="Game credits"><dl>
         <dt>Made by</dt><dd>Fahim Ahmed<br><small class="maker"><a href="https://ahmedfahim.dev/" target="_blank" rel="noopener">ahmedfahim.dev</a><a href="https://github.com/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="github" aria-label="GitHub" title="GitHub"></a><a href="https://x.com/ahmedfahim21_" target="_blank" rel="noopener" class="logo" data-logo="x" aria-label="X" title="X"></a><a href="https://github.com/sponsors/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="sponsor" aria-label="Sponsor on GitHub" title="Sponsor on GitHub"></a></small></dd>
@@ -128,9 +126,9 @@
     </div>
   </section>
   <div id="loading" class="overlay"><img src="PANE_MARK" alt=""><span class="loading-name">Under One Pane</span><progress id="loading-progress" aria-label="Game loading progress"></progress><p id="loading-status" role="status">Opening the greenhouse…</p><button id="retry-loading" type="button" hidden>Reload game</button></div>
-  <div id="win" class="overlay" hidden><div class="end-copy"><p class="folio" id="win-kicker"></p><h2 id="win-title">Across the gap</h2><hr aria-hidden="true"><p id="win-message"></p><p id="team-finish" hidden></p><div class="end-actions"><button id="to-title" type="button" hidden>Return to title</button><button id="again" type="button">Continue</button></div></div><p id="end-links" class="maker" hidden><span>Made by <a href="https://ahmedfahim.dev/" target="_blank" rel="noopener">Fahim Ahmed</a></span><a href="https://github.com/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="github" aria-label="GitHub" title="GitHub"></a><a href="https://x.com/ahmedfahim21_" target="_blank" rel="noopener" class="logo" data-logo="x" aria-label="X" title="X"></a><a href="https://github.com/sponsors/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="sponsor" aria-label="Sponsor on GitHub" title="Sponsor on GitHub"></a></p></div>
+  <div id="win" class="overlay" hidden><div class="end-copy"><p class="folio" id="win-kicker"></p><h2 id="win-title">Across the gap</h2><hr aria-hidden="true"><p id="win-message"></p><p id="run-split" hidden></p><p id="team-finish" hidden></p><div class="end-actions"><button id="to-title" type="button" hidden>Return to title</button><button id="again" type="button">Continue</button></div></div><p id="end-links" class="maker" hidden><span>Made by <a href="https://ahmedfahim.dev/" target="_blank" rel="noopener">Fahim Ahmed</a></span><a href="https://github.com/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="github" aria-label="GitHub" title="GitHub"></a><a href="https://x.com/ahmedfahim21_" target="_blank" rel="noopener" class="logo" data-logo="x" aria-label="X" title="X"></a><a href="https://github.com/sponsors/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="sponsor" aria-label="Sponsor on GitHub" title="Sponsor on GitHub"></a></p></div>
 </main>
-<!-- MODELS -->
+<!-- ASSETS -->
 <!-- SCRIPT -->
 </body>
 </html>

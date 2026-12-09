@@ -49,6 +49,8 @@ export function onlineLobby(onFrame: (frame: Frame) => void, onExit: (reason: st
   const confirm = get<HTMLButtonElement>('confirm-ready');
   shareControls(get('share-room'), get('copy-room'), address, get('share-status'));
   const names = ['Ivo · Seed', 'Nell · Fan'];
+  // Readiness waits until this player's game files are downloaded and the world is built.
+  let worldStatus: string | null = 'Preparing the greenhouse…';
   function sync() {
     const waiting = !!room && !latest?.started;
     get('room-entry').hidden = usingInvite || creating || !!room || busy;
@@ -65,9 +67,9 @@ export function onlineLobby(onFrame: (frame: Frame) => void, onExit: (reason: st
     signalMenu.hidden = !latest?.started;
     if (signalMenu.hidden) signalMenu.open = false;
     confirm.hidden = !waiting;
-    confirm.disabled = !connected || !inputAvailable || latest?.count !== 2;
+    confirm.disabled = !connected || !inputAvailable || latest?.count !== 2 || worldStatus !== null;
     const ownReady = latest && latest.ready[latest.seat];
-    confirm.textContent = !inputAvailable ? 'Choose an input to play' : ownReady ? 'Cancel ready' : 'Ready to play';
+    confirm.textContent = worldStatus ?? (!inputAvailable ? 'Choose an input to play' : ownReady ? 'Cancel ready' : 'Ready to play');
     get<HTMLButtonElement>('menu-play').disabled = busy || waiting;
     if (latest) {
       const peer = 1 - latest.seat;
@@ -205,7 +207,6 @@ export function onlineLobby(onFrame: (frame: Frame) => void, onExit: (reason: st
     else if (creating && !room || busy) { e.preventDefault(); leave.click(); }
   });
   if (invite) status.textContent = 'Your friend invited you. Select Join room to take the open seat.';
-  lobby.hidden = !['http:', 'https:'].includes(location.protocol);
   sync();
   return {
     setInputAvailable(available: boolean) {
@@ -233,6 +234,10 @@ export function onlineLobby(onFrame: (frame: Frame) => void, onExit: (reason: st
     },
     get busy() {
       return busy;
+    },
+    worldLoading(status: string | null) {
+      worldStatus = status;
+      sync();
     },
     command(value: 'pause' | 'resume' | 'next' | 'restart' | 'skip') {
       room?.send('command', value);

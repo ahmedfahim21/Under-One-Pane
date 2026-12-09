@@ -1,17 +1,4 @@
-{$UOP_SITE_ADDRESS:uop.ahmedfahim.dev} {
+{$UOP_SITE_ADDRESS:coop.ahmedfahim.dev} {
 	encode zstd gzip
-
-	@analytics {
-		path {$VERCEL_ANALYTICS_PATH:/__uop_analytics_disabled}/* /_vercel/insights/*
-		expression `"{$VERCEL_ANALYTICS_ORIGIN:disabled.invalid}" != "disabled.invalid"`
-	}
-	handle @analytics {
-		reverse_proxy https://{$VERCEL_ANALYTICS_ORIGIN:disabled.invalid} {
-			header_up Host {$VERCEL_ANALYTICS_ORIGIN:disabled.invalid}
-		}
-	}
-
-	handle {
-		reverse_proxy game:2567
-	}
+	reverse_proxy game:2567
 }

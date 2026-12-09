@@ -1,3 +1,5 @@
+import { graphicsLevels, type Graphics } from '../render/quality.ts';
+
 export type Preferences = {
   master: number;
   effects: number;
@@ -7,6 +9,7 @@ export type Preferences = {
   sensitivity: number;
   captions: boolean;
   largeText: boolean;
+  graphics: Graphics;
 };
 export const defaults: Preferences = {
   master: 90,
@@ -17,6 +20,7 @@ export const defaults: Preferences = {
   sensitivity: 100,
   captions: true,
   largeText: false,
+  graphics: 'auto',
 };
 const key = 'under-one-pane.preferences.v1';
 export function decodePreferences(data: string | null): Preferences {
@@ -35,6 +39,8 @@ export function decodePreferences(data: string | null): Preferences {
     const v = Reflect.get(found, prop);
     if (typeof v === 'boolean') out[prop] = v;
   }
+  const graphics = Reflect.get(found, 'graphics');
+  if (graphicsLevels.includes(graphics)) out.graphics = graphics;
   return out;
 }
 export function savedPreferences() {

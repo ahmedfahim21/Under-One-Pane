@@ -20,7 +20,7 @@ The story begins at the Rooftop Conservatory, the greenhouse Ivo and Nell tend a
 
 ## Play it
 
-- Local split screen. Open `dist/stormglass.html` after building. Select Play locally, then choose who plays Ivo and Nell. Share one keyboard or assign a controller to either screen. The diagrams highlight the bindings for each player.
+- Local split screen. Select Play locally, then choose who plays Ivo and Nell. Share one keyboard or assign a controller to either screen. The diagrams highlight the bindings for each player.
 - Online co-op. Choose Invite a friend to pick your gardener and send a private link, or Find a partner to pair with another waiting player. A friend can also enter the room code. Check your input, then both select Ready to play. If either player disconnects, the game holds and both confirm before continuing.
 
 During play, use Signal partner to send Ready here, Wait for me or Try again. Voice is optional. Each player chooses Join voice and confirms before the game requests their microphone. Mute or leave voice at any time. Voice works on HTTPS or localhost. Read Privacy and Voice consent under Options, or visit `/privacy` and `/consent` on the server.
@@ -57,7 +57,7 @@ Open [localhost:2567](http://localhost:2567). A second device on the same networ
 | `src/render/` | Three.js scenes, character rigs, responsive machinery, and the two cameras. |
 | `src/ui/` and `src/input/` | Title art, menus, play prompts, and per-player controls. |
 | `server/` and `src/online/` | Two-seat Colyseus rooms, reconnects, and WebRTC voice setup. |
-| `scripts/build.mjs` | Builds the standalone HTML with models, paintings, fonts, and audio embedded. |
+| `scripts/build.mjs` | Builds a small game page with the title art and fonts inline, plus one content-hashed pack of models, surfaces and audio that downloads while the title is open. |
 
 Run `pnpm typecheck` and `pnpm test`. Use `pnpm test:campaign` to run the workshop and district routes. After changing a prop mesh, use `node scripts/bake-colliders.mjs --check` to verify its collision profile.
 

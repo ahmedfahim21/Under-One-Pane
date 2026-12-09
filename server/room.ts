@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { openLeaderboard } from './leaderboard.ts';
+import type { Leaderboard } from './leaderboard.ts';
+import { advanceRun, clockRunning, newRunClock } from '../src/campaign/run-clock.ts';
+import type { Analytics } from './analytics.ts';
+import { teamName } from './team.ts';
 import type { Standing } from '../src/online/protocol.ts';
 import { roomVoice } from './voice.ts';
 import { Room, ServerError, type Client } from '@colyseus/core';
@@ -19,9 +22,9 @@ const makeSeat = () => ({
   pressed: { jump: false, action: false, dash: false },
 });
 export abstract class Greenhouse extends Room {
-  protected abstract leaderboard: ReturnType<typeof openLeaderboard>;
-  private runId = randomUUID();
-  private runTicks = 0;
+  protected abstract leaderboard: Leaderboard;
+  protected abstract analytics: Analytics;
+  private run = newRunClock(randomUUID());
   private team = '';
   private finish?: Standing;
   maxClients = 2;
@@ -33,12 +36,14 @@ export abstract class Greenhouse extends Room {
   private readyToPlay = new Set<string>();
   private tick = 0;
   private voice = roomVoice();
+  private counted = false;
   onCreate(options?: { gardener?: unknown; team?: unknown }) {
-    const name = typeof options?.team === 'string' ? options.team.trim().replace(/\s+/g, ' ') : '';
-    if (name.length > 24 || /[\p{Cc}\p{Cf}]/u.test(name)) throw new ServerError(400, 'Choose a team name of up to 24 visible characters.');
-    this.team = name || 'Gardeners ' + this.runId.slice(0, 6).toUpperCase();
+    const team = teamName(options?.team, this.run.runId);
+    if (team === null) throw new ServerError(400, 'Choose a team name of up to 24 visible characters.');
+    this.team = team;
     this.leftGardener = options?.gardener === 1 ? 1 : 0;
     this.setPrivate(this.roomName !== 'garden-quick');
+    this.analytics.event(this.roomName === 'garden-quick' ? 'room-quick' : 'room-private');
     this.onMessage('ready', (client) => {
       this.readyToPlay.add(client.sessionId);
       this.publish();
@@ -48,11 +53,17 @@ export abstract class Greenhouse extends Room {
           this.readyToPlay.size !== 2 || !this.readyToPlay.has(client.sessionId)) return;
       if (choice) this.confirmed.add(client.sessionId);
       else this.confirmed.delete(client.sessionId);
+      if (this.confirmed.size === 2 && !this.counted) {
+        this.counted = true;
+        this.analytics.event('online-start');
+      }
       if (this.confirmed.size === 2 && this.roomName === 'garden-quick') this.setPrivate(true);
       this.publish();
     });
     this.onMessage('voice-join', client => {
-      if (this.readyToPlay.size === 2 && this.readyToPlay.has(client.sessionId)) void this.voice.join(client);
+      if (this.readyToPlay.size !== 2 || !this.readyToPlay.has(client.sessionId)) return;
+      this.analytics.event('voice-join');
+      void this.voice.join(client);
     });
     this.onMessage('voice-leave', client => this.voice.leave(client));
     this.onMessage('voice-signal', (client, raw: unknown) => this.voice.signal(client, raw));
@@ -82,8 +93,7 @@ export abstract class Greenhouse extends Room {
         const previous = this.match.session.chapter;
         chapterCommand(this.match, command);
         if (previous === 'shutter' && this.match.session.chapter === 'bridge') {
-          this.runId = randomUUID();
-          this.runTicks = 0;
+          this.run = newRunClock(randomUUID());
           this.finish = undefined;
         }
         this.paused = false;
@@ -113,11 +123,16 @@ export abstract class Greenhouse extends Room {
           }
           return applyDash(seat.dash, input, input.dash, enabled, dt);
         });
-        const awaitingNext = s.passage.won && (s.chapter === 'bridge' ? s.state.won : s.chapter === 'cart' ? s.cart.won : s.delivery.phase === 'received');
-        if (!this.match.reel && !this.match.rideFilm && !awaitingNext && !this.finish) this.runTicks++;
+        const counted = clockRunning(this.run, this.match);
         tickMatch(this.match, inputs[0], inputs[1], dt);
-        if (!this.finish && s.chapter === 'shutter' && s.delivery.phase === 'received') {
-          this.finish = this.leaderboard.finish(this.runId, this.team, this.runTicks);
+        const mark = advanceRun(this.run, this.match, counted, dt * 1000);
+        if (mark) {
+          this.leaderboard.chapter(this.run.runId, mark.chapter, this.team, mark.ms);
+          this.analytics.event('online-chapter');
+        }
+        if (mark?.campaign !== undefined) {
+          this.finish = this.leaderboard.finish(this.run.runId, this.team, mark.campaign);
+          this.analytics.event('online-finish');
         }
         if (++this.tick % 2 === 0) this.publish();
       }
@@ -140,6 +155,7 @@ export abstract class Greenhouse extends Room {
       client.send('frame', {
         match: this.match,
         ...(this.finish && { finish: this.finish }),
+        run: { ms: Math.round(this.run.ms), chapterMs: Math.round(this.run.ms - this.run.chapterStart), chapters: this.run.chapters },
         seat: this.seats.findIndex((s) => s.id === client.sessionId) as Seat,
         count,
         ready: this.seats.map(seat => this.confirmed.has(seat.id)),
@@ -156,6 +172,7 @@ export abstract class Greenhouse extends Room {
     if (seat.id) throw new Error('Both gardeners are here.');
     seat.id = client.sessionId;
     seat.lastCallout = -Infinity;
+    this.analytics.event('room-join');
   }
   onDrop(client: Client) {
     for (const peer of this.clients) this.voice.leave(peer);
@@ -164,7 +181,17 @@ export abstract class Greenhouse extends Room {
     this.readyToPlay.delete(client.sessionId);
     this.clearInputs();
     this.publish();
-    this.allowReconnection(client, 20);
+    this.allowReconnection(client, 20).catch((reason: unknown) => {
+      // A timed-out window rejects with false; Colyseus then removes the client itself.
+      if (reason === false) return;
+      // A client that drops before its join completes cannot reconnect. Free its seat here:
+      // left unhandled, this rejection ends the whole server process.
+      if (reason instanceof Error && reason.message === 'not joined') {
+        this.onLeave(client);
+        return;
+      }
+      console.error('Unexpected failure holding a seat for reconnection', reason);
+    });
   }
   onLeave(client: Client) {
     for (const peer of this.clients) this.voice.leave(peer);

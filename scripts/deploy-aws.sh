@@ -7,9 +7,7 @@ if [[ ${1:-} == --help ]]; then
   printf '%s\n' 'Run on the EC2 instance from a complete project checkout.' \
     'Usage: bash scripts/deploy-aws.sh [--local]' \
     'Use --local for a separate, loopback-only Docker stack at http://localhost:18080.' \
-    'Optional environment: UOP_DOMAIN (defaults to uop.ahmedfahim.dev).' \
-    'To enable analytics, set VERCEL_ANALYTICS_ORIGIN (your-project.vercel.app or .vercel.sh)' \
-    'and VERCEL_ANALYTICS_PATH (the path before /script.js in the Vercel dashboard).'
+    'Optional environment: UOP_DOMAIN (defaults to coop.ahmedfahim.dev).'
   exit 0
 fi
 local_mode=false
@@ -22,30 +20,12 @@ if (( $# )); then
   exit 2
 fi
 
-export UOP_DOMAIN=${UOP_DOMAIN:-uop.ahmedfahim.dev}
-analytics_origin=${VERCEL_ANALYTICS_ORIGIN:-}
-analytics_path=${VERCEL_ANALYTICS_PATH:-}
+export UOP_DOMAIN=${UOP_DOMAIN:-coop.ahmedfahim.dev}
 if [[ ! $UOP_DOMAIN =~ ^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?\.[a-zA-Z]{2,}$ ]]; then
   echo 'UOP_DOMAIN must be a public hostname without a scheme, port or path.' >&2
   exit 2
 fi
 
-if [[ -n $analytics_origin || -n $analytics_path ]]; then
-  if [[ ! $analytics_origin =~ ^[a-zA-Z0-9][a-zA-Z0-9-]*\.vercel\.(app|sh)$ ||
-        ! $analytics_path =~ ^(/[a-zA-Z0-9_-]+)+$ ]]; then
-    echo 'Set both analytics variables. Use a production Vercel hostname and the path before /script.js.' >&2
-    exit 2
-  fi
-  script_type=$(curl --fail --silent --show-error --max-time 30 --output /dev/null \
-    --write-out '%{content_type}' "https://$analytics_origin$analytics_path/script.js")
-  if [[ $script_type != *javascript* ]]; then
-    echo 'Vercel did not return JavaScript. Enable Web Analytics, redeploy to production and check the path.' >&2
-    exit 2
-  fi
-fi
-
-# Explicit values also prevent the project .env from enabling analytics implicitly.
-export VERCEL_ANALYTICS_ORIGIN=$analytics_origin VERCEL_ANALYTICS_PATH=$analytics_path
 compose=(docker compose)
 if $local_mode; then
   compose+=(-p under-one-pane-local)

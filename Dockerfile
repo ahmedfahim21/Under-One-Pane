@@ -4,8 +4,7 @@ COPY package.json pnpm-lock.yaml ./
 RUN corepack enable && pnpm install --frozen-lockfile
 COPY assets/ assets/
 COPY src/ src/
-COPY scripts/build.mjs scripts/build.mjs
-ARG VERCEL_ANALYTICS_PATH
+COPY scripts/build.mjs scripts/visitor-page.mjs scripts/asset-pack.mjs scripts/
 RUN pnpm build && pnpm prune --prod
 
 FROM node:22-bookworm-slim

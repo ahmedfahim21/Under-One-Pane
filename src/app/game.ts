@@ -26,16 +26,19 @@ import { moveRig } from '../render/actors.ts';
 import { bridgeWorld, drawRain } from '../render/bridge.ts';
 import { buildScenes } from '../render/campaign-scene.ts';
 import { frameFilm, type Reel } from '../render/cinematics.ts';
-import { finishTime } from '../ui/standings.ts';
+import { advanceRun, chapterWon, clockRunning, clockTime, newRunClock, type RunClock, type RunMark } from '../campaign/run-clock.ts';
+import { runStore } from '../persistence/run-store.ts';
+import { reportEvent } from '../ui/visit.ts';
 import { filmDuration, followingReel, reels } from '../campaign/films.ts';
 import { creditRoll } from '../ui/credits.ts';
 import { placeLogos } from '../ui/logos.ts';
-import { renderPixelRatio } from '../render/surfaces.ts';
+import { graphicsLevel, renderPixelRatio, resolutionGovernor, type Graphics } from '../render/quality.ts';
 import { scene, sunlight } from '../render/scenery.ts';
 import { campaignHud } from '../ui/hud.ts';
 
 import { get } from '../ui/elements.ts';
 import { onlineLobby } from '../online/client.ts';
+import { gameAssets } from '../assets/game-assets.ts';
 import { neutral } from '../core/player.ts';
 import { propFloor } from '../core/collision.ts';
 import { followBoom } from '../render/orbit.ts';
@@ -79,10 +82,16 @@ const { clearControls, layouts, inputDisplay, views, controls, setCameraMode, re
   () => ready && !frontMenu && !document.hidden && !get<HTMLDialogElement>('voice-consent').open,
 );
 const updateTitleArt = titleGallery();
+let graphics: Graphics = 'auto';
+let applyGraphics: (() => void) | undefined;
 const pages = menuPages(
   savedPreferences(),
   (p) => {
     feedback.setPreferences(p);
+    if (graphics !== p.graphics) {
+      graphics = p.graphics;
+      applyGraphics?.();
+    }
     for (const view of views) Object.assign(view, { sensitivity: p.sensitivity / 100 });
   },
   () => feedback.stopPreview(),
@@ -162,6 +171,56 @@ function recoverDevice() {
 let session = newSession();
 const { readCheckpoint, saveCheckpoint, problem } = checkpointStore(() => session);
 let pendingSave = readCheckpoint();
+const runs = runStore();
+function savedRun() {
+  if (!pendingSave) return null;
+  try {
+    return runs.read();
+  } catch (error) {
+    console.error('The saved run clock was unreadable, so this run is timed from now', error);
+    return null;
+  }
+}
+// The local campaign clock. Online play shows the room's clock instead.
+let localRun: RunClock = savedRun() ?? newRunClock(crypto.randomUUID());
+let lastRunSave = 0;
+get<HTMLInputElement>('local-team').value = runs.team();
+function showSplit(chapterMs: number, campaignMs?: number, note = '') {
+  const line = get('run-split');
+  text(line, `Chapter ${clockTime(chapterMs)}` + (campaignMs === undefined ? '' : ` · Campaign ${clockTime(campaignMs)}`) + (note ? ` · ${note}` : ''));
+  line.hidden = false;
+}
+async function postLocalTimes(run: RunClock, mark: RunMark) {
+  const team = runs.team();
+  const parts: [string, number][] = [[mark.chapter, mark.ms]];
+  if (mark.campaign !== undefined) parts.push(['campaign', mark.campaign]);
+  const places: number[] = [];
+  for (const [part, timeMs] of parts) {
+    const response = await fetch('/api/local-times', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ runId: run.runId, team, part, timeMs }),
+    });
+    const body = (await response.json()) as { place?: number; error?: string };
+    if (!response.ok || body.place === undefined) throw new Error(body.error ?? 'HTTP ' + response.status);
+    places.push(body.place);
+  }
+  return places;
+}
+function recordLocalMark(mark: RunMark) {
+  const run = localRun;
+  showSplit(mark.ms, mark.campaign, 'Posting to the local board…');
+  postLocalTimes(run, mark).then(
+    (places) => {
+      if (run !== localRun) return;
+      showSplit(mark.ms, mark.campaign, `Local board #${places[0]}` + (places[1] ? ` · Campaign #${places[1]}` : ''));
+    },
+    (error: unknown) => {
+      console.error('Could not post the local time', error);
+      if (run === localRun) showSplit(mark.ms, mark.campaign, 'Not posted: ' + (error instanceof Error ? error.message : String(error)));
+    },
+  );
+}
 let reel: Reel | null = 'bridge';
 const credits = creditRoll();
 let rolledReel: Reel | null = null;
@@ -181,7 +240,9 @@ function finishRideShot() {
   clearControls();
 }
 let frontMenu: 'title' | 'pause' | null = 'title';
+// The title is usable while the game files download. `ready` means the 3D world is built.
 let ready = false;
+let playWhenReady: (() => void) | undefined;
 let startHeld = false;
 let confirmHeld = false;
 let menuDirection = 0;
@@ -190,7 +251,10 @@ const network = onlineLobby(
   (frame) => {
     const result = get('team-finish');
     result.hidden = !frame.finish;
-    if (frame.finish) text(result, `${frame.finish.team} · Rank ${frame.finish.place} at finish · ${finishTime(frame.finish.timeMs)}`);
+    if (frame.finish) text(result, `${frame.finish.team} · Rank ${frame.finish.place} at finish · ${clockTime(frame.finish.timeMs)}`);
+    const wonChapter = frame.match.session.chapter;
+    const split = frame.run.chapters[wonChapter];
+    if (chapterWon(frame.match) && split !== undefined) showSplit(split, wonChapter === 'shutter' ? frame.run.ms : undefined);
     stage.dataset.ownSeat = String(frame.seat);
     arrangePanes(frame.leftGardener ?? 0);
     const previousChapter = session.chapter;
@@ -231,7 +295,7 @@ const pauseButton = get<HTMLButtonElement>('pause');
 function updateMenu() {
   const shown = frontMenu === 'title' && pendingSave && !network.room ? pendingSave : session;
   const { chapter, travelling, passage } = shown;
-  updateTitleArt(frontMenu === 'title' && ready, pendingSave && !network.room ? chapter : undefined);
+  updateTitleArt(frontMenu === 'title', pendingSave && !network.room ? chapter : undefined);
   const chapterName = chapters[chapter].title;
   const area = travelling
     ? expeditionActive(passage.district, passage.finale)
@@ -239,8 +303,12 @@ function updateMenu() {
       : routes[chapter].title
     : chapterName;
   const menu = get('front-menu');
+  get('run-timer').hidden ||= frontMenu === 'title';
   pages.show(undefined, false);
-  menu.hidden = !frontMenu || !ready;
+  menu.hidden = !frontMenu;
+  const loading = get('loading');
+  // Before the world is built, play waits behind the loading screen: a local start, or an online room already under way.
+  if (!ready && !loading.classList.contains('error')) loading.hidden = !!frontMenu && !playWhenReady;
   document.body.classList.toggle('in-menu', !!frontMenu);
   document.body.classList.toggle('title-screen', frontMenu === 'title');
   letter(get('menu-title'), frontMenu === 'title' ? 'Under One Pane' : 'Paused');
@@ -267,8 +335,7 @@ function updateMenu() {
         : 'Play locally'
       : 'Resume game',
   );
-  get('online').hidden = location.protocol === 'file:' || (frontMenu === 'pause' && !network.room);
-  get('offline-network').hidden = location.protocol !== 'file:' || frontMenu !== 'title';
+  get('online').hidden = frontMenu === 'pause' && !network.room;
   pauseButton.disabled = !ready || frontMenu === 'title';
   get('open-seats').hidden = frontMenu !== 'pause' || !!network.room;
   get('open-restart').hidden = frontMenu !== 'title' || !pendingSave || !!network.room;
@@ -276,7 +343,7 @@ function updateMenu() {
   get('main-title').hidden = frontMenu !== 'pause' || !!network.room;
   if (frontMenu === 'title' && (network.room || new URLSearchParams(location.search).has('room'))) pages.show('network', false);
   reset.disabled = !ready || frontMenu === 'title';
-  if (frontMenu && ready) (pages.active ? get('page-back') : get('menu-play')).focus();
+  if (frontMenu && loading.hidden) (pages.active ? get('page-back') : get('menu-play')).focus();
 }
 function enterPlay(configured = false) {
   if (network.busy) return;
@@ -291,6 +358,19 @@ function enterPlay(configured = false) {
   if (!configured && (frontMenu === 'title' || devices.seats.some((d) => d.lost))) {
     openSeats();
     return;
+  }
+  if (!ready) {
+    playWhenReady = () => enterPlay(true);
+    updateMenu();
+    return;
+  }
+  const freshRun = frontMenu === 'title' && (!pendingSave || restartOnPlay);
+  if (frontMenu === 'title') {
+    const team = get<HTMLInputElement>('local-team').value.trim().replace(/\s+/g, ' ');
+    runs.saveTeam(team);
+    if (freshRun) localRun = newRunClock(crypto.randomUUID());
+    runs.save(localRun);
+    reportEvent('local-start');
   }
   if (frontMenu === 'title' && pendingSave && restartOnPlay) {
     session = newSession();
@@ -332,6 +412,7 @@ function togglePause() {
 }
 get('main-title').addEventListener('click', () => {
   saveCheckpoint();
+  runs.save(localRun);
   pendingSave = readCheckpoint();
   frontMenu = 'title';
   clearControls();
@@ -340,7 +421,7 @@ get('main-title').addEventListener('click', () => {
 get('menu-play').addEventListener('click', () => enterPlay());
 pauseButton.addEventListener('click', togglePause);
 window.addEventListener('keydown', (e) => {
-  if (e.repeat || !ready || get<HTMLDialogElement>('voice-consent').open) return;
+  if (e.repeat || get<HTMLDialogElement>('voice-consent').open) return;
   if (frontMenu && pages.active && (e.code === 'Escape' || e.code === 'KeyP')) {
     e.preventDefault();
     pages.back();
@@ -462,8 +543,26 @@ get('retry-loading').addEventListener('click', () => location.reload());
 
 async function start() {
   const progress = get<HTMLProgressElement>('loading-progress');
-  progress.max = document.querySelectorAll('script[id^="model-"]').length + 2;
-  progress.value = 0;
+  const assets = gameAssets();
+  const titleProgress = get<HTMLProgressElement>('asset-progress');
+  const megabytes = (bytes: number) => Math.round(bytes / 1e6);
+  get('asset-status').hidden = false;
+  const stopWatching = assets.onProgress((received, total) => {
+    const line = `Downloading the greenhouse · ${megabytes(received)} of ${megabytes(total)} MB`;
+    for (const bar of [progress, titleProgress]) {
+      bar.max = total;
+      bar.value = received;
+    }
+    text(get('loading-status'), line);
+    text(get('asset-text'), line);
+    network.worldLoading(line);
+  });
+  await assets.ready;
+  stopWatching();
+  progress.max = titleProgress.max = assets.ids('model-').length + 2;
+  progress.value = titleProgress.value = 0;
+  text(get('asset-text'), 'Building the rooftops…');
+  network.worldLoading('Building the rooftops…');
   text(get('loading-status'), 'Loading the gardeners and rooftops…');
   const {
     actors,
@@ -475,13 +574,16 @@ async function start() {
     neighborhoodWeather,
     skyOrigin,
     animate,
-  } = await buildScenes(() => progress.value++, () => text(get('loading-status'), 'Lighting the greenhouse…'));
+  } = await buildScenes(
+    () => (titleProgress.value = ++progress.value),
+    () => text(get('loading-status'), 'Lighting the greenhouse…'),
+  );
   const filmCamera = new T.PerspectiveCamera(43, 1, 0.05, 100);
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: false });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   sunlight.castShadow = true;
-  sunlight.shadow.mapSize.set(2048, 2048);
+  sunlight.shadow.mapSize.setScalar(graphicsLevel(graphics).shadow);
   Object.assign(sunlight.shadow.camera, { left: -10, right: 10, top: 7, bottom: -7, near: 0.3, far: 34 });
   sunlight.shadow.camera.updateProjectionMatrix();
   sunlight.shadow.normalBias = 0.018;
@@ -525,12 +627,24 @@ async function start() {
   const cameraCenters = [-4.1, -3.9];
   let width = 0,
     height = 0;
+  const governor = resolutionGovernor();
   function resizeView() {
     width = Math.max(2, get('view').clientWidth);
     height = Math.max(2, get('view').clientHeight);
-    const ratio = renderPixelRatio(width, height, window.devicePixelRatio);
+    const ratio = renderPixelRatio(width, height, window.devicePixelRatio, graphicsLevel(graphics).pixels, graphics === 'auto' ? governor.scale : 1);
     renderer.setDrawingBufferSize(width, height, ratio);
   }
+  applyGraphics = () => {
+    const size = graphicsLevel(graphics).shadow;
+    if (sunlight.shadow.mapSize.x !== size) {
+      // The shadow map is rebuilt at the new size on the next frame.
+      sunlight.shadow.map?.dispose();
+      sunlight.shadow.map = null;
+      sunlight.shadow.mapSize.setScalar(size);
+    }
+    governor.reset();
+    resizeView();
+  };
   new ResizeObserver(resizeView).observe(stage);
   window.addEventListener('resize', resizeView);
   const gl = renderer.domElement;
@@ -556,8 +670,13 @@ async function start() {
   });
   progress.value++;
   get('loading').hidden = true;
+  get('asset-status').hidden = true;
   ready = true;
+  network.worldLoading(null);
   updateMenu();
+  const waiting = playWhenReady;
+  playWhenReady = undefined;
+  waiting?.();
 
   let menuHorizontal = 0,
     backHeld = false;
@@ -571,6 +690,8 @@ async function start() {
   const openingLocation = get('opening-location');
   renderer.setAnimationLoop((ms) => {
     const dt = Math.max(0, Math.min(0.05, (ms - previous) / 1000));
+    // Auto quality judges only frames of play, where both views render.
+    if (graphics === 'auto' && !frontMenu && !document.hidden && governor.frame(ms - previous)) resizeView();
     previous = ms;
     const seconds = ms / 1000;
     const slots = Array.from(navigator.getGamepads?.() ?? []);
@@ -752,13 +873,24 @@ async function start() {
     if (!remote) {
       const oldRide = rideFilm;
       const match = { session, reel, filmTime, rideFilm, rideFilmTime };
+      const counted = clockRunning(localRun, match);
       tickMatch(match, seedInput, fanInput, dt);
       ({ reel, filmTime, rideFilm, rideFilmTime } = match);
+      const mark = advanceRun(localRun, match, counted, dt * 1000);
+      if (mark) recordLocalMark(mark);
+      if (mark || ms - lastRunSave > 3000) {
+        runs.save(localRun);
+        lastRunSave = ms;
+      }
       if ((rideFilm && oldRide !== rideFilm) || (oldRide === 'arrival' && !rideFilm)) saveCheckpoint();
       if (usingShutter && ((!hadWon && shutter.won) || session.delivery.phase !== deliveryPhase))
         saveCheckpoint();
       if (rideFilm !== oldRide) clearControls();
     }
+    const clock = remote ? remote.run : { ms: localRun.ms, chapterMs: localRun.ms - localRun.chapterStart };
+    text(get('run-total'), clockTime(clock.ms));
+    text(get('run-chapter'), 'Chapter ' + clockTime(clock.chapterMs));
+    get('run-timer').hidden = false;
     feedback.world(session, [seedInput, fanInput], !!reel || !!rideFilm, seconds);
     updateInstruments(session);
     const cinema = get('cinema');
@@ -965,6 +1097,7 @@ async function start() {
     });
   });
 }
+updateMenu();
 start().catch((error: unknown) => {
   console.error('Under One Pane failed to initialize', error);
   loadingError(error instanceof Error ? error.message : String(error));

@@ -3,6 +3,7 @@ import { dialogueTrack } from './voice.ts';
 import { defaults, type Preferences } from '../ui/preferences.ts';
 import { mechanismSounds } from './mechanisms.ts';
 import manifest from '../../assets/audio/manifest.json' with { type: 'json' };
+import { gameAssets } from '../assets/game-assets.ts';
 import { expeditionActive, decks } from '../campaign/rooftops/traversal.ts';
 import type { CampaignSession } from '../campaign/session.ts';
 import type { Control } from '../core/player.ts';
@@ -51,9 +52,10 @@ export function createFeedback(screenSide: (role: number) => number = (role) => 
   function buffer(id: string) {
     const old = decoded.get(id);
     if (old) return old;
-    const encoded = document.getElementById('audio-' + id)?.textContent;
-    if (!encoded) throw Error('Missing Under One Pane recording ' + id);
-    const work = audio!.decodeAudioData(Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)).buffer);
+    const context = audio!;
+    // decodeAudioData takes ownership of its buffer, so it gets a copy of the shared download.
+    const assets = gameAssets();
+    const work = assets.ready.then(() => context.decodeAudioData(assets.bytes('audio-' + id).slice().buffer));
     decoded.set(id, work);
     return work;
   }
