@@ -24,6 +24,11 @@ test('the build ships the GLBs, surfaces and sound bank in one hashed pack besid
     assert.ok(html.indexOf('<!-- SHARE -->') < html.indexOf('<style'), 'link previews read only the start of the page');
     assert.deepEqual(await readFile(join(directory, 'share-card.jpg')), await readFile(new URL('../assets/brand/share-card.jpg', import.meta.url)));
     assert.match(html, /id="find-partner"[^>]*hidden/);
+    // Player controls are drawn from the live layouts, not a fixed table.
+    const controls = html.slice(html.indexOf('id="page-controls"'), html.indexOf('</section>', html.indexOf('id="page-controls"')));
+    assert.match(controls, /id="controls-sheet"/);
+    assert.match(controls, /data-controls="keyboard" aria-pressed="true"/);
+    assert.doesNotMatch(controls, /<table/);
     // The phone page shows a local poster; YouTube is only contacted by the script after a tap.
     const phone = await readFile(join(directory, 'handoff.html'), 'utf8');
     const markup = phone.slice(0, phone.indexOf('<script'));

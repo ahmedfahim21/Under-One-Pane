@@ -2,7 +2,7 @@ import { boardControls, loadStandings } from './standings.ts';
 import { get } from './elements.ts';
 import { defaults, storePreferences, type Preferences } from './preferences.ts';
 type Page = 'privacy' | 'consent' | 'standings' | 'options' | 'restart' | 'settings' | 'credits' | 'controls' | 'network' | 'seats';
-export function menuPages(p: Preferences, change: (p: Preferences) => void, stopPreview: () => void) {
+export function menuPages(p: Preferences, change: (p: Preferences) => void, stopPreview: () => void, opened: (page: Page) => void = () => {}) {
   let active: Page | undefined;
   const keys = [
     'master',
@@ -81,6 +81,7 @@ export function menuPages(p: Preferences, change: (p: Preferences) => void, stop
         network: 'Online co-op',
       }[next];
       if (next === 'standings') void loadStandings();
+      opened(next);
       if (focus) (next === 'options' && inOptions(prior) ? get('open-' + prior) : get('page-back')).focus();
     } else if (focus && prior) {
       const trigger = get('open-' + prior);

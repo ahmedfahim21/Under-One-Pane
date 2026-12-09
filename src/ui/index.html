@@ -84,17 +84,14 @@
         <label class="check"><input type="checkbox" id="opt-largeText"> Larger subtitles</label></fieldset>
         <fieldset><legend>Graphics</legend><div class="board-tabs" role="group" aria-label="Graphics quality"><button type="button" data-graphics="auto" aria-pressed="true">Auto</button><button type="button" data-graphics="high" aria-pressed="false">High</button><button type="button" data-graphics="balanced" aria-pressed="false">Balanced</button><button type="button" data-graphics="low" aria-pressed="false">Low</button></div><p class="setting-note">Auto lowers the resolution when frames run slow. Balanced and Low also soften shadows.</p></fieldset>
         <button id="restore-settings" type="button">Restore defaults</button><p id="settings-status" role="status"></p></section>
-        <section id="page-controls" hidden aria-label="Default controls">
-          <table><thead><tr><th scope="col">Input</th><th scope="col">Move</th><th scope="col">Tool</th><th scope="col">Jump</th><th scope="col">Dash</th></tr></thead><tbody>
-            <tr><th scope="row">Left keyboard</th><td>WASD</td><td>F</td><td>G</td><td>Left Shift</td></tr>
-            <tr><th scope="row">Right keyboard</th><td>Arrows</td><td>K</td><td>L</td><td>Right Shift</td></tr>
-            <tr><th scope="row">Controller</th><td>Left stick</td><td>RT / R2</td><td>A / ×</td><td>B / ○</td></tr>
-          </tbody></table>
+        <section id="page-controls" hidden aria-label="Player controls">
+          <div class="board-tabs" role="group" aria-label="Input"><button type="button" data-controls="keyboard" aria-pressed="true">Keyboard</button><button type="button" data-controls="controller" aria-pressed="false">Controller</button></div>
+          <p class="controls-hint">Press a key or point at a control to find it on the diagram.</p>
+          <div id="controls-sheet" class="controls-sheet"></div>
           <dl class="control-guide">
-            <dt>Camera</dt><dd>Drag inside your view or use the right stick. Left keyboard uses Q/E and R/C, with Z to recenter. Right keyboard uses J and ;, I and comma, and M to recenter.</dd>
-            <dt>Machines</dt><dd>On rooftops, hold your tool and move forward or back to operate your partner’s support. Hold jump to open the inspection tram or diving bell chart.</dd>
-            <dt>Moth garden</dt><dd>Hold dash to open the field chart. Nell uses jump to fold the wings so Ivo can collect pollen.</dd>
-            <dt>Pause</dt><dd>Press P or Start. In online co-op, the keyboard uses the left layout.</dd>
+            <dt>Machines</dt><dd>On rooftops, hold your tool and move forward or back to work your partner’s support. Hold jump to open the inspection tram or diving bell chart.</dd>
+            <dt>Moth garden</dt><dd>Hold dash to open the field chart. Nell folds the wings with jump so Ivo can collect pollen.</dd>
+            <dt>Online co-op</dt><dd>Each player uses the left keyboard layout or their own controller.</dd>
           </dl>
         </section>
         <section id="page-privacy" class="reading" hidden><!-- PRIVACY --></section>

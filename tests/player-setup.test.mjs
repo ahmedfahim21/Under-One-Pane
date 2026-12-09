@@ -61,3 +61,43 @@ test('a reset cannot reclaim a default key assigned to the other physical screen
   assert.equal(keyboardConflict(layouts, 0, 'KeyF'), true);
   assert.equal(keyboardConflict(layouts, 1, 'KeyF'), false);
 });
+
+test('the controls page lists each side’s live bindings, including remaps and the toggle tool', async () => {
+  const { keyboardRows, controllerRows } = await import('../src/ui/controls-sheet.ts');
+  const layouts = newLayouts();
+  const legend = (rows) => rows.map(({ action, marks, codes, note }) => [action, marks.join(' '), codes.join(' '), note ?? '']);
+  assert.deepEqual(legend(keyboardRows(layouts[0], 0)), [
+    ['Move', 'W A S D', 'KeyW KeyA KeyS KeyD', ''],
+    ['Tool', 'F', 'KeyF', 'hold'],
+    ['Jump', 'G', 'KeyG', ''],
+    ['Dash', 'Left Shift', 'ShiftLeft', ''],
+    ['Camera', 'Q E R C', 'KeyQ KeyE KeyR KeyC', ''],
+    ['Recenter', 'Z', 'KeyZ', ''],
+    ['Pause', 'P', 'KeyP', ''],
+  ]);
+  assert.deepEqual(legend(keyboardRows(layouts[1], 1)).slice(0, 2).concat(legend(keyboardRows(layouts[1], 1)).slice(4, 6)), [
+    ['Move', '↑ ← ↓ →', 'ArrowUp ArrowLeft ArrowDown ArrowRight', ''],
+    ['Tool', 'K', 'KeyK', 'hold'],
+    ['Camera', 'J ; I ,', 'KeyJ Semicolon KeyI Comma', ''],
+    ['Recenter', 'M', 'KeyM', ''],
+  ]);
+  assert.deepEqual(legend(controllerRows(layouts[0])), [
+    ['Move', 'Left stick', '10', ''],
+    ['Tool', 'RT / R2', '7', 'hold'],
+    ['Jump', 'A / ×', '0', ''],
+    ['Dash', 'B / ○', '1', ''],
+    ['Camera', 'Right stick', '11', ''],
+    ['Pause', 'Start', '9', ''],
+  ]);
+  // A remap and the toggle setting change only the rows they affect.
+  const before = keyboardRows(layouts[0], 0), padBefore = controllerRows(layouts[0]);
+  layouts[0].keys[4] = 'KeyT';
+  layouts[0].buttons[1] = 3;
+  layouts[0].toggle = true;
+  const after = keyboardRows(layouts[0], 0), padAfter = controllerRows(layouts[0]);
+  assert.deepEqual(after[1], { action: 'Tool', marks: ['T'], codes: ['KeyT'], note: 'press to switch on and off' });
+  assert.deepEqual(after.filter((_, i) => i !== 1), before.filter((_, i) => i !== 1));
+  assert.deepEqual(padAfter[1].note, 'press to switch on and off');
+  assert.deepEqual(padAfter[2], { action: 'Jump', marks: ['Y / △'], codes: ['3'] });
+  assert.deepEqual(padAfter.filter((_, i) => i !== 1 && i !== 2), padBefore.filter((_, i) => i !== 1 && i !== 2));
+});

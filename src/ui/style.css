@@ -208,10 +208,30 @@ body.in-menu:not(.title-screen) .front-menu{background:linear-gradient(90deg,col
 #page-credits dt{margin:var(--space-4) 0 var(--space-1)}
 #page-credits dd{margin:0;font:400 var(--text-lg)/1.33 var(--serif)}
 #page-credits small{color:var(--muted);font-family:var(--sans);font-size:var(--text-sm)}
-#page-controls table{border-collapse:collapse;width:100%;margin:var(--space-4) 0;font-size:var(--text-md)}
-#menu-detail #page-controls{max-width:29rem}
-#page-controls th,#page-controls td{font-weight:400;text-align:left;border-bottom:var(--rule) solid var(--line-soft);padding:var(--space-2) var(--space-1)}
-#page-controls thead th{color:var(--muted);font-size:var(--text-sm)}
+/* Player controls: one column per screen side, each with its diagram and a legend of keycaps. */
+.menu-inner:has(#page-controls:not([hidden])){width:min(54rem,92vw)}
+#menu-detail #page-controls{max-width:none}
+.front-menu:has(#page-controls:not([hidden])){justify-content:center}
+.menu-detail-open .front-menu:has(#page-controls:not([hidden])){background:linear-gradient(var(--scrim),var(--ink-950) 84%)}
+.menu-detail-open .front-menu:has(#page-controls:not([hidden])) .title-plate{filter:brightness(.36) saturate(.67)}
+#page-controls .controls-hint{margin:0 0 var(--space-3);font-size:var(--text-sm);color:var(--muted)}
+.controls-sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));border-block:var(--rule) solid var(--line)}
+.controls-side{min-width:0;padding:var(--space-3) var(--space-5) var(--space-4)}
+.controls-side + .controls-side{border-inline-start:var(--rule) solid var(--line)}
+#page-controls .controls-heading{display:flex;align-items:baseline;gap:var(--space-3);margin:0 0 var(--space-2);color:var(--brass);font:400 var(--text-xs)/1 var(--sans);letter-spacing:var(--track-caps);text-transform:uppercase}
+.controls-gardener{font:400 var(--text-3xl)/1 var(--serif);letter-spacing:-.02em;text-transform:none;color:var(--accent-hi)}
+.controls-side .device-art{height:auto;min-height:7.5rem;padding-block:var(--space-2)}
+.controls-side .keyboard-body{width:100%}
+.controls-side .key-mark{height:clamp(.8rem,2vh,1.05rem)}
+.controls-legend{display:grid;margin:var(--space-2) 0 0}
+.controls-row{display:grid;grid-template-columns:6.5rem minmax(0,1fr);align-items:center;gap:var(--space-2);padding:var(--space-1) var(--space-2);margin-inline:calc(-1 * var(--space-2));border-radius:var(--radius-sm);outline:none;cursor:default}
+.controls-row:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.controls-row:focus-visible{box-shadow:inset 0 0 0 var(--rule) var(--accent)}
+.controls-row dt{color:var(--paper-2);font:400 var(--text-md)/1.3 var(--sans)}
+.controls-row dd{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1);margin:0}
+.keycap{min-width:1.7rem;padding:.12rem .45rem;text-align:center;font:400 var(--text-sm)/1.3 var(--sans);color:var(--accent-hi);background:var(--ink-900);border:var(--rule) solid color-mix(in srgb,var(--accent) 55%,var(--ink-600));border-bottom-width:2px;border-radius:.3rem}
+.controls-note{margin-inline-start:var(--space-1);font-size:var(--text-sm);color:var(--muted)}
+@media(max-width:720px){.controls-side{padding-inline:var(--space-3)}.controls-side + .controls-side{border-inline-start:0;border-top:var(--rule) solid var(--line)}}
 .control-guide{margin:var(--space-4) 0 0}
 .control-guide dt{margin-top:var(--space-3);color:var(--brass);font:400 var(--text-xs)/1.4 var(--sans);letter-spacing:var(--track-caps);text-transform:uppercase}
 .control-guide dd{margin:var(--space-1) 0;color:var(--paper-2);font:400 var(--text-md)/1.4 var(--serif)}

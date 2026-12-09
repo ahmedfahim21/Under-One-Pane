@@ -1,6 +1,7 @@
 import { seatDevices, seatOrderKey, gardenerIndex, keyboardHint, splitPane, type GardenerId } from '../input/seats.ts';
 import { seatSetup, padName } from '../ui/seat-setup.ts';
 import { deviceArt } from '../ui/device-art.ts';
+import { controlsPage } from '../ui/controls-sheet.ts';
 import { pulse } from '../ui/pulse.ts';
 import { chapters, titleCard } from '../ui/title-card.ts';
 import { applyGrain } from '../ui/grade.ts';
@@ -82,6 +83,7 @@ const { clearControls, layouts, inputDisplay, views, controls, setCameraMode, re
   () => ready && !frontMenu && !document.hidden && !get<HTMLDialogElement>('voice-consent').open,
 );
 const updateTitleArt = titleGallery();
+const controlsSheet = controlsPage(get('controls-sheet'), () => layouts, () => localLeft);
 let graphics: Graphics = 'auto';
 let applyGraphics: (() => void) | undefined;
 const pages = menuPages(
@@ -95,6 +97,9 @@ const pages = menuPages(
     for (const view of views) Object.assign(view, { sensitivity: p.sensitivity / 100 });
   },
   () => feedback.stopPreview(),
+  (page) => {
+    if (page === 'controls') controlsSheet.draw();
+  },
 );
 const devices = seatDevices(),
   roomDevice = seatDevices();
