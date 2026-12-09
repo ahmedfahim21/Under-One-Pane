@@ -164,7 +164,17 @@ export abstract class Greenhouse extends Room {
     this.readyToPlay.delete(client.sessionId);
     this.clearInputs();
     this.publish();
-    this.allowReconnection(client, 20);
+    this.allowReconnection(client, 20).catch((reason: unknown) => {
+      // A timed-out window rejects with false; Colyseus then removes the client itself.
+      if (reason === false) return;
+      // A client that drops before its join completes cannot reconnect. Free its seat here:
+      // left unhandled, this rejection ends the whole server process.
+      if (reason instanceof Error && reason.message === 'not joined') {
+        this.onLeave(client);
+        return;
+      }
+      console.error('Unexpected failure holding a seat for reconnection', reason);
+    });
   }
   onLeave(client: Client) {
     for (const peer of this.clients) this.voice.leave(peer);
