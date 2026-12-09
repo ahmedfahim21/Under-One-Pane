@@ -223,7 +223,7 @@ test('a host can choose Nell and put her pane left for both clients', async () =
     const a = observe(host);
     await until(() => a.frame?.count === 1);
     assert.deepEqual(a.frame, {
-      match: newMatch(), seat: 1, leftGardener: 1, count: 1, ready: [false, false], started: false, paused: false, actions: [false, false],
+      match: newMatch(), run: { ms: 0, chapterMs: 0, chapters: {} }, seat: 1, leftGardener: 1, count: 1, ready: [false, false], started: false, paused: false, actions: [false, false],
     });
     const guest = await new Client(url).joinById(host.roomId, { gardener: 1 });
     rooms.push(guest);

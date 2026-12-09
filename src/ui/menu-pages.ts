@@ -1,4 +1,4 @@
-import { loadStandings } from './standings.ts';
+import { boardControls, loadStandings } from './standings.ts';
 import { get } from './elements.ts';
 import { defaults, storePreferences, type Preferences } from './preferences.ts';
 type Page = 'privacy' | 'consent' | 'standings' | 'options' | 'restart' | 'settings' | 'credits' | 'controls' | 'network' | 'seats';
@@ -47,6 +47,7 @@ export function menuPages(p: Preferences, change: (p: Preferences) => void, stop
     });
   }
   const home = get('menu-home');
+  boardControls();
   const pages = ['privacy', 'consent', 'options', 'standings', 'restart', 'settings', 'credits', 'controls', 'network', 'seats'] as const;
   const inOptions = (page?: Page) => page === 'privacy' || page === 'consent' || page === 'settings' || page === 'controls' || page === 'credits' || page === 'standings';
   function show(next?: Page, focus = true) {

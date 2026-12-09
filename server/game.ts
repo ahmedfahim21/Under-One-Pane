@@ -8,6 +8,7 @@ import { openDatabase } from './database.ts';
 import { browserEvents, openAnalytics, type GameEvent } from './analytics.ts';
 import { RequestError, clientAddress, rateLimit, readJson } from './http.ts';
 import { statsAuthorized, statsPage } from './stats-page.ts';
+import { teamName } from './team.ts';
 
 export function createServer(game: string, database: string, statsPassword = process.env.STATS_PASSWORD || '') {
   const db = openDatabase(database);
@@ -15,6 +16,7 @@ export function createServer(game: string, database: string, statsPassword = pro
   const analytics = openAnalytics(db);
   const beaconLimit = rateLimit(60, 60_000);
   const statsAttempts = rateLimit(10, 15 * 60_000);
+  const localLimit = rateLimit(30, 60 * 60_000);
   const server = new Server({
     transport: new WebSocketTransport({ maxPayload: 8192 }),
     greet: false,
@@ -69,7 +71,30 @@ export function createServer(game: string, database: string, statsPassword = pro
         const span = Math.min(Math.max(Number(req.query.days) || 30, 1), 365);
         res.type('html').send(statsPage(analytics.report(span), span));
       });
-      app.get('/api/leaderboard', (_req, res) => res.set('Cache-Control', 'no-store').json({ standings: board.top() }));
+      app.get('/api/leaderboard', (_req, res) => res.set('Cache-Control', 'no-store').json(board.boards()));
+      // Local play is timed in the browser, so these times go to the separate local board.
+      app.post('/api/local-times', async (req, res) => {
+        try {
+          if (!localLimit(clientAddress(req))) throw new RequestError(429, 'Too many times sent. Try again later.');
+          const body = (await readJson(req)) as Record<string, unknown> | null;
+          const runId = typeof body?.runId === 'string' && /^[0-9a-f-]{36}$/.test(body.runId) ? body.runId : null;
+          const part = body?.part;
+          const timeMs = body?.timeMs;
+          if (!runId) throw new RequestError(400, 'Unknown run.');
+          if (part !== 'campaign' && part !== 'bridge' && part !== 'cart' && part !== 'shutter') throw new RequestError(400, 'Unknown chapter.');
+          if (typeof timeMs !== 'number' || !Number.isInteger(timeMs) || timeMs < 10_000 || timeMs > 86_400_000) {
+            throw new RequestError(400, 'That time is outside the range the board accepts.');
+          }
+          const team = teamName(body?.team, runId);
+          if (team === null) throw new RequestError(400, 'Choose a team name of up to 24 visible characters.');
+          const standing = part === 'campaign' ? board.finish(runId, team, timeMs, 'local') : board.chapter(runId, part, team, timeMs, 'local');
+          analytics.event(part === 'campaign' ? 'local-finish' : 'local-chapter');
+          res.json(standing);
+        } catch (error) {
+          if (!(error instanceof RequestError)) throw error;
+          res.status(error.status).json({ error: error.message });
+        }
+      });
       app.get('/health', (_req, res) => res.json({ status: 'ok' }));
     },
   });

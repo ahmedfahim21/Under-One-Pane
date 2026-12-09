@@ -7,8 +7,8 @@ export const gameEvents = [
   'room-private', 'room-quick', 'room-join', 'online-start', 'online-chapter', 'online-finish', 'voice-join',
 ] as const;
 export type GameEvent = (typeof gameEvents)[number];
-// Only these can be reported by a browser; the rest are counted by the room server.
-export const browserEvents: ReadonlySet<string> = new Set<GameEvent>(['local-start', 'local-chapter', 'local-finish']);
+// Only this one is a bare browser report. Local chapter and campaign counts come with posted times.
+export const browserEvents: ReadonlySet<string> = new Set<GameEvent>(['local-start']);
 export type Page = 'game' | 'phone';
 export type DayReport = {
   day: string;

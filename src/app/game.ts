@@ -26,7 +26,9 @@ import { moveRig } from '../render/actors.ts';
 import { bridgeWorld, drawRain } from '../render/bridge.ts';
 import { buildScenes } from '../render/campaign-scene.ts';
 import { frameFilm, type Reel } from '../render/cinematics.ts';
-import { finishTime } from '../ui/standings.ts';
+import { advanceRun, chapterWon, clockRunning, clockTime, newRunClock, type RunClock, type RunMark } from '../campaign/run-clock.ts';
+import { runStore } from '../persistence/run-store.ts';
+import { reportEvent } from '../ui/visit.ts';
 import { filmDuration, followingReel, reels } from '../campaign/films.ts';
 import { creditRoll } from '../ui/credits.ts';
 import { placeLogos } from '../ui/logos.ts';
@@ -163,6 +165,56 @@ function recoverDevice() {
 let session = newSession();
 const { readCheckpoint, saveCheckpoint, problem } = checkpointStore(() => session);
 let pendingSave = readCheckpoint();
+const runs = runStore();
+function savedRun() {
+  if (!pendingSave) return null;
+  try {
+    return runs.read();
+  } catch (error) {
+    console.error('The saved run clock was unreadable, so this run is timed from now', error);
+    return null;
+  }
+}
+// The local campaign clock. Online play shows the room's clock instead.
+let localRun: RunClock = savedRun() ?? newRunClock(crypto.randomUUID());
+let lastRunSave = 0;
+get<HTMLInputElement>('local-team').value = runs.team();
+function showSplit(chapterMs: number, campaignMs?: number, note = '') {
+  const line = get('run-split');
+  text(line, `Chapter ${clockTime(chapterMs)}` + (campaignMs === undefined ? '' : ` · Campaign ${clockTime(campaignMs)}`) + (note ? ` · ${note}` : ''));
+  line.hidden = false;
+}
+async function postLocalTimes(run: RunClock, mark: RunMark) {
+  const team = runs.team();
+  const parts: [string, number][] = [[mark.chapter, mark.ms]];
+  if (mark.campaign !== undefined) parts.push(['campaign', mark.campaign]);
+  const places: number[] = [];
+  for (const [part, timeMs] of parts) {
+    const response = await fetch('/api/local-times', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ runId: run.runId, team, part, timeMs }),
+    });
+    const body = (await response.json()) as { place?: number; error?: string };
+    if (!response.ok || body.place === undefined) throw new Error(body.error ?? 'HTTP ' + response.status);
+    places.push(body.place);
+  }
+  return places;
+}
+function recordLocalMark(mark: RunMark) {
+  const run = localRun;
+  showSplit(mark.ms, mark.campaign, 'Posting to the local board…');
+  postLocalTimes(run, mark).then(
+    (places) => {
+      if (run !== localRun) return;
+      showSplit(mark.ms, mark.campaign, `Local board #${places[0]}` + (places[1] ? ` · Campaign #${places[1]}` : ''));
+    },
+    (error: unknown) => {
+      console.error('Could not post the local time', error);
+      if (run === localRun) showSplit(mark.ms, mark.campaign, 'Not posted: ' + (error instanceof Error ? error.message : String(error)));
+    },
+  );
+}
 let reel: Reel | null = 'bridge';
 const credits = creditRoll();
 let rolledReel: Reel | null = null;
@@ -193,7 +245,10 @@ const network = onlineLobby(
   (frame) => {
     const result = get('team-finish');
     result.hidden = !frame.finish;
-    if (frame.finish) text(result, `${frame.finish.team} · Rank ${frame.finish.place} at finish · ${finishTime(frame.finish.timeMs)}`);
+    if (frame.finish) text(result, `${frame.finish.team} · Rank ${frame.finish.place} at finish · ${clockTime(frame.finish.timeMs)}`);
+    const wonChapter = frame.match.session.chapter;
+    const split = frame.run.chapters[wonChapter];
+    if (chapterWon(frame.match) && split !== undefined) showSplit(split, wonChapter === 'shutter' ? frame.run.ms : undefined);
     stage.dataset.ownSeat = String(frame.seat);
     arrangePanes(frame.leftGardener ?? 0);
     const previousChapter = session.chapter;
@@ -242,6 +297,7 @@ function updateMenu() {
       : routes[chapter].title
     : chapterName;
   const menu = get('front-menu');
+  get('run-timer').hidden ||= frontMenu === 'title';
   pages.show(undefined, false);
   menu.hidden = !frontMenu;
   const loading = get('loading');
@@ -302,6 +358,14 @@ function enterPlay(configured = false) {
     updateMenu();
     return;
   }
+  const freshRun = frontMenu === 'title' && (!pendingSave || restartOnPlay);
+  if (frontMenu === 'title') {
+    const team = get<HTMLInputElement>('local-team').value.trim().replace(/\s+/g, ' ');
+    runs.saveTeam(team);
+    if (freshRun) localRun = newRunClock(crypto.randomUUID());
+    runs.save(localRun);
+    reportEvent('local-start');
+  }
   if (frontMenu === 'title' && pendingSave && restartOnPlay) {
     session = newSession();
     pendingSave = null;
@@ -342,6 +406,7 @@ function togglePause() {
 }
 get('main-title').addEventListener('click', () => {
   saveCheckpoint();
+  runs.save(localRun);
   pendingSave = readCheckpoint();
   frontMenu = 'title';
   clearControls();
@@ -788,13 +853,24 @@ async function start() {
     if (!remote) {
       const oldRide = rideFilm;
       const match = { session, reel, filmTime, rideFilm, rideFilmTime };
+      const counted = clockRunning(localRun, match);
       tickMatch(match, seedInput, fanInput, dt);
       ({ reel, filmTime, rideFilm, rideFilmTime } = match);
+      const mark = advanceRun(localRun, match, counted, dt * 1000);
+      if (mark) recordLocalMark(mark);
+      if (mark || ms - lastRunSave > 3000) {
+        runs.save(localRun);
+        lastRunSave = ms;
+      }
       if ((rideFilm && oldRide !== rideFilm) || (oldRide === 'arrival' && !rideFilm)) saveCheckpoint();
       if (usingShutter && ((!hadWon && shutter.won) || session.delivery.phase !== deliveryPhase))
         saveCheckpoint();
       if (rideFilm !== oldRide) clearControls();
     }
+    const clock = remote ? remote.run : { ms: localRun.ms, chapterMs: localRun.ms - localRun.chapterStart };
+    text(get('run-total'), clockTime(clock.ms));
+    text(get('run-chapter'), 'Chapter ' + clockTime(clock.chapterMs));
+    get('run-timer').hidden = false;
     feedback.world(session, [seedInput, fanInput], !!reel || !!rideFilm, seconds);
     updateInstruments(session);
     const cinema = get('cinema');

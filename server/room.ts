@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { openLeaderboard } from './leaderboard.ts';
+import type { Leaderboard } from './leaderboard.ts';
+import { advanceRun, clockRunning, newRunClock } from '../src/campaign/run-clock.ts';
 import type { Analytics } from './analytics.ts';
+import { teamName } from './team.ts';
 import type { Standing } from '../src/online/protocol.ts';
 import { roomVoice } from './voice.ts';
 import { Room, ServerError, type Client } from '@colyseus/core';
@@ -20,10 +22,9 @@ const makeSeat = () => ({
   pressed: { jump: false, action: false, dash: false },
 });
 export abstract class Greenhouse extends Room {
-  protected abstract leaderboard: ReturnType<typeof openLeaderboard>;
+  protected abstract leaderboard: Leaderboard;
   protected abstract analytics: Analytics;
-  private runId = randomUUID();
-  private runTicks = 0;
+  private run = newRunClock(randomUUID());
   private team = '';
   private finish?: Standing;
   maxClients = 2;
@@ -37,9 +38,9 @@ export abstract class Greenhouse extends Room {
   private voice = roomVoice();
   private counted = false;
   onCreate(options?: { gardener?: unknown; team?: unknown }) {
-    const name = typeof options?.team === 'string' ? options.team.trim().replace(/\s+/g, ' ') : '';
-    if (name.length > 24 || /[\p{Cc}\p{Cf}]/u.test(name)) throw new ServerError(400, 'Choose a team name of up to 24 visible characters.');
-    this.team = name || 'Gardeners ' + this.runId.slice(0, 6).toUpperCase();
+    const team = teamName(options?.team, this.run.runId);
+    if (team === null) throw new ServerError(400, 'Choose a team name of up to 24 visible characters.');
+    this.team = team;
     this.leftGardener = options?.gardener === 1 ? 1 : 0;
     this.setPrivate(this.roomName !== 'garden-quick');
     this.analytics.event(this.roomName === 'garden-quick' ? 'room-quick' : 'room-private');
@@ -92,8 +93,7 @@ export abstract class Greenhouse extends Room {
         const previous = this.match.session.chapter;
         chapterCommand(this.match, command);
         if (previous === 'shutter' && this.match.session.chapter === 'bridge') {
-          this.runId = randomUUID();
-          this.runTicks = 0;
+          this.run = newRunClock(randomUUID());
           this.finish = undefined;
         }
         this.paused = false;
@@ -123,11 +123,15 @@ export abstract class Greenhouse extends Room {
           }
           return applyDash(seat.dash, input, input.dash, enabled, dt);
         });
-        const awaitingNext = s.passage.won && (s.chapter === 'bridge' ? s.state.won : s.chapter === 'cart' ? s.cart.won : s.delivery.phase === 'received');
-        if (!this.match.reel && !this.match.rideFilm && !awaitingNext && !this.finish) this.runTicks++;
+        const counted = clockRunning(this.run, this.match);
         tickMatch(this.match, inputs[0], inputs[1], dt);
-        if (!this.finish && s.chapter === 'shutter' && s.delivery.phase === 'received') {
-          this.finish = this.leaderboard.finish(this.runId, this.team, this.runTicks);
+        const mark = advanceRun(this.run, this.match, counted, dt * 1000);
+        if (mark) {
+          this.leaderboard.chapter(this.run.runId, mark.chapter, this.team, mark.ms);
+          this.analytics.event('online-chapter');
+        }
+        if (mark?.campaign !== undefined) {
+          this.finish = this.leaderboard.finish(this.run.runId, this.team, mark.campaign);
           this.analytics.event('online-finish');
         }
         if (++this.tick % 2 === 0) this.publish();
@@ -151,6 +155,7 @@ export abstract class Greenhouse extends Room {
       client.send('frame', {
         match: this.match,
         ...(this.finish && { finish: this.finish }),
+        run: { ms: Math.round(this.run.ms), chapterMs: Math.round(this.run.ms - this.run.chapterStart), chapters: this.run.chapters },
         seat: this.seats.findIndex((s) => s.id === client.sessionId) as Seat,
         count,
         ready: this.seats.map(seat => this.confirmed.has(seat.id)),

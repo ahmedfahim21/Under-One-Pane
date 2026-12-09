@@ -13,6 +13,6 @@ export function reportVisit(page: 'game' | 'phone') {
   }));
 }
 
-export function reportEvent(name: 'local-start' | 'local-chapter' | 'local-finish') {
+export function reportEvent(name: 'local-start') {
   beacon('/api/events/' + name);
 }
