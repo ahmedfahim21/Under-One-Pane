@@ -18,6 +18,14 @@ test('the build ships the GLBs, surfaces and sound bank in one hashed pack besid
     ]);
     const html = await readFile(file, 'utf8');
     assert.ok(html.includes('<title>Under One Pane</title>'));
+    // Each entry page has exactly one share slot for the server to fill; notice pages have none.
+    const slots = async (name) => (await readFile(join(directory, name), 'utf8')).split('<!-- SHARE -->').length - 1;
+    assert.deepEqual([await slots('stormglass.html'), await slots('handoff.html'), await slots('privacy.html'), await slots('consent.html')], [1, 1, 0, 0]);
+    assert.ok(html.indexOf('<!-- SHARE -->') < html.indexOf('<style'), 'link previews read only the start of the page');
+    assert.deepEqual(await readFile(join(directory, 'share-card.jpg')), await readFile(new URL('../assets/brand/share-card.jpg', import.meta.url)));
+    assert.match(html, /id="find-partner"[^>]*hidden/);
+    // #online stays unhidden inside its page, so lobby layout rules must also require the page to be open.
+    for (const rule of html.match(/:has\([^{]*#online[^{]*\{/g) ?? []) assert.match(rule, /#page-network:not\(\[hidden\]\)/, rule);
     const menu = html.slice(html.indexOf('<section class="front-menu"'), html.indexOf('</main>'));
     assert.doesNotMatch(menu, /rooftop conservatory/i);
     assert.ok(menu.includes('<h1 id="menu-title">Under One Pane</h1>'));

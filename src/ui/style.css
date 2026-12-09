@@ -317,11 +317,6 @@ body.in-menu:not(.title-screen) .front-menu{background:linear-gradient(90deg,col
 #seats-play{margin-top:var(--space-3);margin-bottom:0}
 #seats-play:is(:hover,:focus-visible){background:var(--brass-top)}
 #seats-play:is(:hover,:focus-visible)::after{transform:translateX(4px)}
-#room-role,#online-device-art{margin-bottom:var(--space-3)}
-#room-role p{margin-bottom:var(--space-2)}
-#room-role .role-choices{display:flex;gap:var(--space-4)}
-#room-role .role-choices button{font:400 var(--text-2xl)/1.2 var(--serif);color:var(--muted);padding-bottom:var(--space-1)}
-#room-role .role-choices button[aria-pressed="true"]{color:var(--accent-hi);border-bottom:var(--rule) solid var(--accent)}
 
 /* ========================================================================== Overlays */
 #loading{z-index:var(--z-loading);flex-direction:column;gap:var(--space-3);justify-content:center;text-align:center;background:radial-gradient(ellipse at center,var(--ink-700),var(--ink-950) 70%)}
@@ -424,24 +419,70 @@ body.large-captions #story{font-size:clamp(20px,2.15vw,30px)}
 #connection{max-width:min(38ch,40vw);margin-top:var(--space-2);color:var(--paper-2);font:400 var(--text-md)/1.38 var(--serif);text-wrap:pretty;text-shadow:var(--shadow-text)}
 .story.spoken:not(:empty){opacity:1;animation:none!important;width:fit-content;max-width:74%;margin-inline:auto;padding:.28em .85em;background:var(--glass);text-wrap:balance}
 
-.coop-paths{display:grid;gap:var(--space-2)}
-.coop-paths button,#room-share,#room-seats{padding:var(--space-3);border:var(--rule) solid var(--line);border-radius:var(--radius-sm)}
-.coop-paths button{text-align:left;color:var(--paper);font:400 var(--text-xl)/1.3 var(--serif);background:var(--glass)}
-.coop-paths small{display:block;color:var(--paper-2);font:400 var(--text-md)/1.5 var(--sans)}
-#room-code-entry,#room-role .team-name,#room-setup,.room-controls:has(#confirm-ready){margin-top:var(--space-3)}
-#room-code-entry label,#room-share label{display:block;width:100%;color:var(--paper-2)}
+/* Online co-op: the two gardeners side by side. The empty seat holds the invitation. */
+.menu-inner:has(#page-network:not([hidden]) #online:not([hidden])){width:min(54rem,92vw)}
+#menu-detail #page-network,#menu-detail #online{max-width:none}
+.front-menu:has(#page-network:not([hidden]) #online:not([hidden])){justify-content:center}
+.menu-detail-open .front-menu:has(#page-network:not([hidden]) #online:not([hidden])){background:linear-gradient(var(--scrim),var(--ink-950) 84%)}
+.menu-detail-open .front-menu:has(#page-network:not([hidden]) #online:not([hidden])) .title-plate{filter:brightness(.36) saturate(.67)}
+#online .lobby-lead{font:400 var(--text-xl)/1.4 var(--serif);color:var(--paper-2);max-width:44ch;margin:0 0 var(--space-4);text-wrap:balance}
+.room-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block:var(--rule) solid var(--line);margin-bottom:var(--space-4)}
+.pair-seat{position:relative;isolation:isolate;min-width:0;min-height:clamp(12rem,30vh,17rem);padding:var(--space-4) var(--space-5) var(--space-4);display:flex;flex-direction:column;justify-content:flex-end;gap:var(--space-2)}
+.pair-seat + .pair-seat{border-inline-start:var(--rule) solid var(--line)}
+.pair-seat.seed{--portrait:url(PANE_IVO_PORTRAIT)}
+.pair-seat.fan{--portrait:url(PANE_NELL_PORTRAIT)}
+.pair-seat::before{content:"";position:absolute;z-index:-1;inset:0 0 0 30%;background:var(--portrait) center 12%/contain no-repeat;mask-image:linear-gradient(black 62%,transparent 96%),linear-gradient(90deg,transparent,black 18%,black 82%,transparent);mask-composite:intersect;pointer-events:none;transition:opacity var(--dur-3) var(--ease),filter var(--dur-3) var(--ease)}
+.pair-seat::after{content:"";position:absolute;z-index:-2;inset:0;background:radial-gradient(ellipse at 70% 30%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 70%);opacity:0;transition:opacity var(--dur-3) var(--ease)}
+.pair-pick{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-1);text-align:left;color:var(--paper);text-shadow:var(--shadow-text)}
+.pair-name{font:400 var(--text-display)/.95 var(--serif);letter-spacing:-.04em}
+.pair-pick small{color:var(--accent-hi);font:italic 400 var(--text-md)/1.1 var(--serif)}
+.pair-pick:disabled{cursor:default;opacity:1}
+#online .pair-state{min-height:1.4em;font:400 var(--text-sm)/1.4 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--paper-2);text-shadow:var(--shadow-text)}
+#online .pair-state[data-ready="true"]{color:var(--ok)}
+.pair-slot:empty{display:none}
+.pair-seat:is([data-state="pick-on"],[data-state="you"],[data-state="partner"],[data-state="host"],[data-state="invited"])::after{opacity:1}
+.pair-seat[data-state="pick-off"]::before{opacity:.32;filter:grayscale(.8)}
+.pair-seat[data-state="pick-off"] .pair-pick{color:var(--muted)}
+.pair-seat[data-state="pick-off"] .pair-pick:is(:hover,:focus-visible){color:var(--paper)}
+.pair-seat[data-state="pick-off"]:has(.pair-pick:is(:hover,:focus-visible))::before{opacity:.6;filter:none}
+.pair-seat:is([data-state="open"],[data-state="away"],[data-state="loading"])::before{opacity:.16;filter:grayscale(1) blur(1px)}
+.pair-seat:is([data-state="open"],[data-state="away"]) .pair-pick{color:var(--muted)}
+.pair-seat[data-state="open"] .pair-state{animation:waiting 2.4s var(--ease) infinite}
+.pair-seat[data-state="partner"]::before{animation:arrive 1.1s var(--ease) both}
+.pair-seat[data-state="partner"] .pair-name{animation:rise var(--dur-3) var(--ease) both}
+.pair-seat[data-state="invited"]{box-shadow:inset 0 -2px 0 var(--accent)}
+@keyframes waiting{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes arrive{0%{opacity:0;transform:translateY(14px) scale(.96);filter:brightness(2) blur(4px)}60%{opacity:1;filter:brightness(1.25)}100%{transform:none;filter:none}}
+.invite-card{display:grid;gap:var(--space-2);margin-top:var(--space-1);padding:var(--space-3);background:color-mix(in srgb,var(--ink-950) 72%,transparent);border:var(--rule) solid var(--brass-lo);border-radius:var(--radius-sm);backdrop-filter:blur(6px)}
+#online .invite-card .folio{font:400 var(--text-xs)/1.2 var(--sans);letter-spacing:var(--track-caps);text-transform:uppercase}
+#online .invite-code{font:400 var(--text-3xl)/1 var(--serif);letter-spacing:.08em;color:var(--brass-hi);user-select:all;overflow-wrap:anywhere}
+.share-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-3)}
+.share-row .primary-action{margin:0}
+.invite-link{display:grid;gap:var(--space-1);font-size:var(--text-xs);color:var(--muted)}
+.invite-link input{width:100%;font-size:var(--text-sm)}
+#share-status:empty,#local-invite-note[hidden]{display:none}
+#online :is(#share-status,#local-invite-note){font-size:var(--text-sm);color:var(--paper-2)}
+#room-invited{background:none;border:0;padding:0;backdrop-filter:none}
+#room-invited .primary-action{justify-self:start;margin:0}
+.room-paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));border-bottom:var(--rule) solid var(--line)}
+.room-path{display:flex;flex-direction:column;gap:var(--space-2);min-width:0;padding:0 var(--space-5) var(--space-4)}
+.room-path + .room-path{border-inline-start:var(--rule) solid var(--line)}
+.room-path h3{font:400 var(--text-2xl)/1.2 var(--serif);color:var(--paper);margin:0 0 var(--space-1)}
+.room-path .room-controls{margin-top:auto}
+.room-path .team-name{margin-bottom:var(--space-2)}
+.code-field{display:grid;gap:var(--space-1);margin-bottom:var(--space-2)}
+.code-field small{color:var(--muted)}
+#online .code-field input{font:400 var(--text-2xl)/1.2 var(--serif);letter-spacing:.08em;text-transform:uppercase;padding:var(--space-1) var(--space-3)}
+#online #join-room:disabled{opacity:.45;cursor:default}
+#room-setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:var(--space-2) var(--space-5);align-items:start;margin-top:var(--space-4);padding-top:var(--space-3);border-top:var(--rule) solid var(--line)}
+#room-setup .folio{grid-column:1/-1}
+#online-device-art{display:flex;justify-content:flex-start}
+#online #room-setup .folio{font:400 var(--text-xs)/1.2 var(--sans);letter-spacing:var(--track-caps);text-transform:uppercase}
+.room-controls:has(#confirm-ready){margin-top:var(--space-2)}
+#copy-room:not(.primary-action),#online-device,#leave-room,#different-room:not(.primary-action){color:var(--brass-hi);padding:.35rem .25rem}
+@media(max-width:720px){.pair-seat,.room-path{padding-inline:var(--space-3)}.pair-name{font-size:var(--text-3xl)}.room-paths{grid-template-columns:minmax(0,1fr)}.room-path + .room-path{border-inline-start:0;border-top:var(--rule) solid var(--line);padding-top:var(--space-4)}}
 #online button:not(.primary-action):is(:hover,:focus-visible){color:var(--brass-hi)}
 #online button:disabled{opacity:.6}
-#room-seats{margin-block:var(--space-2);display:grid;gap:var(--space-2)}
-#room-seats>div{display:flex;justify-content:space-between;gap:var(--space-3)}
-#invite-code{color:var(--brass-hi)}
-#room-seats [data-ready]{color:var(--muted)}
-#room-seats [data-ready="true"]{color:var(--ok)}
-#room-seats .gardener{color:var(--accent-hi)}
-#room-seats .gardener::before{content:"";display:inline-block;width:.45em;height:.45em;border-radius:50%;margin-right:var(--space-2);background:var(--accent)}
-#room-share input{display:block;width:100%;margin:.35rem 0}
-#room-share button,#online-device,#leave-room,#join-room{color:var(--brass-hi);padding:.35rem .25rem}
-#room-share button+button{margin-left:var(--space-2)}
 #online-device-art svg{max-height:5rem;width:auto;max-width:100%}
 #lobby-voice #voice-controls{position:static;max-width:none;text-align:left}
 #voice-consent{background:var(--ink-900);border:var(--rule) solid var(--brass-lo);border-radius:var(--radius-sm);color:var(--paper);width:min(26rem,90vw);padding:var(--space-5);margin:auto}
@@ -451,7 +492,6 @@ body.large-captions #story{font-size:clamp(20px,2.15vw,30px)}
 #voice-consent form{display:flex;flex-wrap:wrap;gap:var(--space-3)}
 #voice-consent button{color:var(--brass-hi);border:var(--rule) solid var(--line);padding:.5rem}
 #menu-detail .reading h2{font-size:var(--text-xl)}
-#different-room{color:var(--brass-hi);padding-block:.4rem}
 #room-signals summary{cursor:pointer;color:var(--paper-2);padding:.4rem}
 #partner-callout{position:absolute;z-index:calc(var(--z-menu) + 2);top:var(--edge-block);left:50%;transform:translateX(-50%);background:var(--ink-900);color:var(--paper);border:var(--rule) solid var(--brass-lo);border-radius:var(--radius-sm);padding:.5rem 1rem;pointer-events:none}
 .menu-inner:has(#confirm-ready:not([hidden])) #page-back{display:none}

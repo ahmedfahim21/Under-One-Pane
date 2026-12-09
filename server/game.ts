@@ -1,6 +1,7 @@
 import { dirname, join } from 'node:path';
 import { isPhone } from '../src/ui/phone.ts';
-import { Server } from '@colyseus/core';
+import { readFile } from 'node:fs/promises';
+import { Server, matchMaker } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { Greenhouse } from './room.ts';
 import { openLeaderboard } from './leaderboard.ts';
@@ -9,6 +10,8 @@ import { browserEvents, openAnalytics, type GameEvent } from './analytics.ts';
 import { RequestError, clientAddress, rateLimit, readJson } from './http.ts';
 import { statsAuthorized, statsPage } from './stats-page.ts';
 import { teamName } from './team.ts';
+import { shareTags } from './share-tags.ts';
+import type { Invitation } from '../src/online/protocol.ts';
 
 export function createServer(game: string, database: string, statsPassword = process.env.STATS_PASSWORD || '') {
   const db = openDatabase(database);
@@ -17,6 +20,25 @@ export function createServer(game: string, database: string, statsPassword = pro
   const beaconLimit = rateLimit(60, 60_000);
   const statsAttempts = rateLimit(10, 15 * 60_000);
   const localLimit = rateLimit(30, 60 * 60_000);
+  // Entry pages are read once and split at their share slot. A page without the slot is served whole.
+  const pages = new Map<string, Promise<[string, string?]>>();
+  const page = (path: string) => {
+    let found = pages.get(path);
+    if (!found) {
+      found = readFile(path, 'utf8').then((html): [string, string?] => {
+        const slot = html.indexOf('<!-- SHARE -->');
+        return slot < 0 ? [html] : [html.slice(0, slot), html.slice(slot + '<!-- SHARE -->'.length)];
+      });
+      found.catch(() => pages.delete(path));
+      pages.set(path, found);
+    }
+    return found;
+  };
+  const invitation = (roomId: string): Invitation | null => {
+    if (!/^[\w-]{1,40}$/.test(roomId)) return null;
+    const room = matchMaker.getLocalRoomById(roomId);
+    return room instanceof Greenhouse ? room.invitation() : null;
+  };
   const server = new Server({
     transport: new WebSocketTransport({ maxPayload: 8192 }),
     greet: false,
@@ -34,10 +56,21 @@ export function createServer(game: string, database: string, statsPassword = pro
       for (const page of ['privacy', 'consent']) {
         app.get('/' + page, (_req, res) => res.sendFile(join(dirname(game), page + '.html')));
       }
-      app.get('/', (req, res) => {
+      app.get('/share-card.jpg', (_req, res) => res.sendFile(join(dirname(game), 'share-card.jpg'), { maxAge: '1d' }));
+      // Both entry pages carry a share slot, filled per request so a pasted invitation names its open seat.
+      app.get('/', async (req, res) => {
         res.vary('User-Agent').vary('Sec-CH-UA-Mobile');
         const phone = isPhone(req.get('User-Agent') || '', req.get('Sec-CH-UA-Mobile') === '?1');
-        res.sendFile(phone ? join(dirname(game), 'handoff.html') : game);
+        const [before, after] = await page(phone ? join(dirname(game), 'handoff.html') : game);
+        const room = typeof req.query.room === 'string' ? req.query.room : null;
+        const origin = (req.get('X-Forwarded-Proto') ?? req.protocol) + '://' + req.get('Host');
+        const tags = after === undefined ? '' : shareTags(origin, room, room ? invitation(room) : null);
+        res.type('html').set('Cache-Control', 'no-cache').send(before + tags + (after ?? ''));
+      });
+      app.get('/api/rooms/:id', (req, res) => {
+        const found = invitation(req.params.id);
+        if (!found) return res.status(404).json({ error: 'That room has closed.' });
+        res.set('Cache-Control', 'no-store').json(found);
       });
       app.post('/api/visit', async (req, res) => {
         try {
