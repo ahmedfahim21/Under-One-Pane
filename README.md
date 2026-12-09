@@ -20,8 +20,10 @@ The story begins at the Rooftop Conservatory, the greenhouse Ivo and Nell tend a
 
 ## Play it
 
-- Local split screen. Open `dist/stormglass.html` after building. Choose who plays Ivo and Nell in Player setup. Share one keyboard or assign a controller to either screen. The diagrams highlight the bindings for each player.
+- Local split screen. Open `dist/stormglass.html` after building. Select Play locally, then choose who plays Ivo and Nell. Share one keyboard or assign a controller to either screen. The diagrams highlight the bindings for each player.
 - Online co-op. Start the game server, open Online co-op, choose the host’s gardener, and share the room code with your partner. The other gardener goes to the player who joins. Both players can choose Join voice to talk. Voice works on HTTPS or localhost. Each player can mute or leave voice during play.
+
+A saved local game offers Continue from checkpoint and Restart game. Pause during play to restart the current chapter. Online pairs can enter a public team name when creating a room. Deliver the beans to record a campaign time on the shared leaderboard under Options. Films, pauses, and time spent waiting for a partner are excluded.
 
 | Default input | Move | Tool | Jump | Dash |
 | --- | --- | --- | --- | --- |

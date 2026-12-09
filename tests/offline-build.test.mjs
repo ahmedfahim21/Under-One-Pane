@@ -22,6 +22,13 @@ test('the offline build embeds the shipping GLBs, mastered sound bank and valid 
     assert.doesNotMatch(menu, /rooftop conservatory/i);
     assert.ok(menu.includes('<h1 id="menu-title">Under One Pane</h1>'));
     assert.match(html, /<div id="cinema" hidden><p id="opening-location"[^>]* hidden>The Rooftop Conservatory<\/p>/);
+    const home = menu.slice(menu.indexOf('<div id="menu-home">'), menu.indexOf('<div id="menu-detail"'));
+    assert.match(home, /id="menu-play"[^>]*>Play locally</);
+    assert.match(home, /id="open-restart"[^>]*hidden>Restart game</);
+    for (const id of ['open-settings', 'open-controls', 'open-credits', 'open-standings'])
+      assert.ok(menu.includes('id="' + id + '"') && !home.includes('id="' + id + '"'));
+    assert.match(html, /<progress id="loading-progress"[^>]+aria-label=/);
+    assert.match(html, /id="retry-loading"[^>]*hidden>Reload game</);
     for (const [file, type] of [
       ['palm-house.webp', 'image/webp'],
       ['palm-vine-detail.webp', 'image/webp'],
