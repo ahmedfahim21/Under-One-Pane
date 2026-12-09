@@ -443,7 +443,21 @@ const { text, updateHud } = campaignHud(
     return keyboardHint(word, i, layout);
   },
 );
+function loadingError(message: string) {
+  const screen = get('loading');
+  screen.hidden = false;
+  screen.classList.add('error');
+  text(get('loading-status'), message);
+  get('retry-loading').hidden = false;
+  get('retry-loading').focus();
+}
+get('retry-loading').addEventListener('click', () => location.reload());
+
 async function start() {
+  const progress = get<HTMLProgressElement>('loading-progress');
+  progress.max = document.querySelectorAll('script[id^="model-"]').length + 2;
+  progress.value = 0;
+  text(get('loading-status'), 'Loading the gardeners and rooftops…');
   const {
     actors,
     deliveryView,
@@ -454,7 +468,7 @@ async function start() {
     neighborhoodWeather,
     skyOrigin,
     animate,
-  } = await buildScenes();
+  } = await buildScenes(() => progress.value++, () => text(get('loading-status'), 'Lighting the greenhouse…'));
   const filmCamera = new T.PerspectiveCamera(43, 1, 0.05, 100);
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: false });
   renderer.shadowMap.enabled = true;
@@ -531,11 +545,9 @@ async function start() {
     event.preventDefault();
     clearControls();
     reset.disabled = true;
-    const loading = get('loading');
-    loading.hidden = false;
-    loading.classList.add('error');
-    text(loading.querySelector('p')!, 'Graphics context was lost. Reload this file to play again.');
+    loadingError('The graphics connection was lost. Reload to return to your checkpoint.');
   });
+  progress.value++;
   get('loading').hidden = true;
   ready = true;
   updateMenu();
@@ -936,8 +948,6 @@ async function start() {
 }
 start().catch((error: unknown) => {
   console.error('Under One Pane failed to initialize', error);
-  const el = get('loading');
-  el.classList.add('error');
-  text(el.querySelector('p')!, error instanceof Error ? error.message : String(error));
+  loadingError(error instanceof Error ? error.message : String(error));
   text(get('objective'), 'The rooftop could not load.');
 });

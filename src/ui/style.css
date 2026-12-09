@@ -440,12 +440,16 @@ body:not(.title-screen) .scenery-picker{display:none}
 #room-role .role-choices button[aria-pressed="true"]{color:var(--accent-hi);border-bottom:var(--rule) solid var(--accent)}
 
 /* ========================================================================== Overlays */
-#loading{z-index:var(--z-loading);flex-direction:column;gap:var(--space-4);justify-content:center;background:radial-gradient(ellipse at 50% 60%,var(--ink-800),var(--ink-950))}
-#loading p{font:400 var(--text-xl)/1.3 var(--serif);color:var(--paper-2)}
-.loading-indicator{position:relative;width:8rem;height:2px;overflow:hidden;background:color-mix(in srgb,var(--brass) 20%,transparent)}
-.loading-indicator::after{content:"";position:absolute;inset-block:0;width:35%;background:var(--brass);animation:sweep 1.4s var(--ease-in-out) infinite}
-@keyframes sweep{from{left:-35%}to{left:100%}}
-#loading.error .loading-indicator{display:none}
+#loading{z-index:var(--z-loading);flex-direction:column;gap:var(--space-3);justify-content:center;text-align:center;background:radial-gradient(ellipse at center,#20312e,var(--ink-950) 70%)}
+#loading>img{width:3rem;height:3.8rem}
+.loading-name{font:400 clamp(1.65rem,3vw,2.65rem)/1.2 var(--serif);color:var(--paper)}
+#loading-progress{appearance:none;width:min(12rem,55vw);height:3px;margin:var(--space-3) 0 0;border:0;background:var(--line);color:var(--brass-hi)}
+#loading-progress::-webkit-progress-bar{background:var(--line)}
+#loading-progress::-webkit-progress-value{background:var(--brass-hi)}
+#loading-progress::-moz-progress-bar{background:var(--brass-hi)}
+#loading p{font:400 var(--text-md)/1.4 var(--sans);color:var(--paper-2);max-width:36ch}
+#loading.error progress{display:none}
+#retry-loading{color:var(--brass-hi);padding:var(--space-2)}
 
 #win{background:linear-gradient(90deg,color-mix(in srgb,var(--ink-950) 94%,transparent),color-mix(in srgb,var(--ink-950) 70%,transparent) 45%,color-mix(in srgb,var(--ink-950) 25%,transparent));backdrop-filter:blur(2px)}
 .end-copy>*{animation:rise var(--dur-3) var(--ease) both}

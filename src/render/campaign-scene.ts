@@ -27,7 +27,7 @@ import { type Reel } from './cinematics.ts';
 import { openBridgeLeaf } from './garden.ts';
 import { dressStage } from './dressing.ts';
 import { makeCartWorld } from './freight.ts';
-import { loadProp } from './models.ts';
+import { loadProp as readProp } from './models.ts';
 import { neighborhood } from './neighborhood.ts';
 import { paint, scene } from './scenery.ts';
 import { makeShutterWorld } from './shutter.ts';
@@ -35,7 +35,12 @@ import { loadSurfaces } from './surfaces.ts';
 import { makePassageView } from './workshop.ts';
 
 import type { Chapter } from '../campaign/types.ts';
-export async function buildScenes() {
+export async function buildScenes(loaded: () => void, loadingSurfaces: () => void) {
+  async function loadProp(...args: Parameters<typeof readProp>) {
+    const model = await readProp(...args);
+    loaded();
+    return model;
+  }
   const [
     fanProp,
     seedProp,
@@ -143,7 +148,9 @@ export async function buildScenes() {
   const branchTip = branch.clone(true);
   branchTip.scale.multiplyScalar(0.47);
   vine.add(branchTip);
+  loadingSurfaces();
   const surfaces = await loadSurfaces();
+  loaded();
   for (const landmark of [fernery, derrick, regulator])
     landmark.traverse((node) => {
       if (!(node instanceof T.Mesh)) return;
