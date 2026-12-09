@@ -26,7 +26,7 @@ import { moveRig } from '../render/actors.ts';
 import { bridgeWorld, drawRain } from '../render/bridge.ts';
 import { buildScenes } from '../render/campaign-scene.ts';
 import { frameFilm, type Reel } from '../render/cinematics.ts';
-import { filmDuration, followingReel } from '../campaign/films.ts';
+import { filmDuration, followingReel, reels } from '../campaign/films.ts';
 import { creditRoll } from '../ui/credits.ts';
 import { placeLogos } from '../ui/logos.ts';
 import { renderPixelRatio } from '../render/surfaces.ts';
@@ -234,10 +234,9 @@ function updateMenu() {
   document.body.classList.toggle('in-menu', !!frontMenu);
   document.body.classList.toggle('title-screen', frontMenu === 'title');
   letter(get('menu-title'), frontMenu === 'title' ? 'Under One Pane' : 'Paused');
-  text(
-    get('menu-chapter'),
-    frontMenu === 'title' && (!pendingSave || network.room) ? 'The rooftop conservatory' : area,
-  );
+  const menuChapter = get('menu-chapter');
+  menuChapter.hidden = frontMenu !== 'pause';
+  text(menuChapter, frontMenu === 'pause' ? area : '');
   const objectiveLine = travelling
     ? prompts(passage)[0]
     : chapter === 'bridge'
@@ -249,7 +248,9 @@ function updateMenu() {
     get('menu-line'),
     frontMenu === 'title' && (!pendingSave || network.room)
       ? 'The last seeds on the block are in a drawer across the footbridge.'
-      : objectiveLine,
+      : frontMenu === 'title' && pendingSave
+        ? `Checkpoint · ${area}. ${objectiveLine}`
+        : objectiveLine,
   );
   text(
     get('menu-play'),
@@ -541,6 +542,7 @@ async function start() {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let lastScene = '', sceneAge = Infinity;
   let previousRemote: typeof session | undefined;
+  const openingLocation = get('opening-location');
   renderer.setAnimationLoop((ms) => {
     const dt = Math.max(0, Math.min(0.05, (ms - previous) / 1000));
     previous = ms;
@@ -725,6 +727,7 @@ async function start() {
     if (!reel && !rideFilm && !session.travelling) feedback.speech.stop();
     stage.classList.toggle('filming', !!reel || !!rideFilm);
     cinema.hidden = !reel && !rideFilm;
+    openingLocation.hidden = reel !== 'bridge' || filmTime >= reels.bridge[0].duration;
     // The closing film carries the credits, and opens on both gardeners' motifs at once.
     credits.update(reel === 'closing' ? filmTime / filmDuration('closing') : null);
     if (reel === 'closing' && rolledReel !== 'closing') {

@@ -17,7 +17,11 @@ test('the offline build embeds the shipping GLBs, mastered sound bank and valid 
       file,
     ], { env: { ...process.env, VERCEL_ANALYTICS_PATH: '' } });
     const html = await readFile(file, 'utf8');
-    assert.ok(html.includes('<title>Under One Pane · The Rooftop Conservatory</title>'));
+    assert.ok(html.includes('<title>Under One Pane</title>'));
+    const menu = html.slice(html.indexOf('<section class="front-menu"'), html.indexOf('</main>'));
+    assert.doesNotMatch(menu, /rooftop conservatory/i);
+    assert.ok(menu.includes('<h1 id="menu-title">Under One Pane</h1>'));
+    assert.match(html, /<div id="cinema" hidden><p id="opening-location"[^>]* hidden>The Rooftop Conservatory<\/p>/);
     for (const [file, type] of [
       ['palm-house.webp', 'image/webp'],
       ['palm-vine-detail.webp', 'image/webp'],

@@ -2,7 +2,7 @@
 
 A two-player browser adventure about getting the last seeds on the block home before the storm.
 
-Ivo and Nell tend a greenhouse above a row of slate roofs. When the footbridge goes, they have to find their way across the block with a seed launcher, a hand-cranked fan, and each other. One gardener grows a vine across the gap. The other holds it there in the wind until their partner can fasten it to the far roof.
+The story begins at the Rooftop Conservatory, the greenhouse Ivo and Nell tend above a row of slate roofs. When the footbridge goes, they have to find their way across the block with a seed launcher, a hand-cranked fan, and each other. One gardener grows a vine across the gap. The other holds it there in the wind until their partner can fasten it to the far roof.
 
 <img src="art/screenshots/palm-house.webp" alt="The Under One Pane title screen, with Ivo and Nell carrying seeds past the lit palm house in the rain" width="100%">
 

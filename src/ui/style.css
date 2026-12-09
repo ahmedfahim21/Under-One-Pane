@@ -234,6 +234,7 @@ kbd{font:400 .86em/1 var(--sans);display:inline-block;min-width:1.7em;padding:.2
 /* ========================================================================== Film */
 #cinema{position:absolute;inset:0;z-index:var(--z-film);border-block:clamp(28px,7vh,75px) solid var(--ink-950);pointer-events:none;animation:letterbox var(--dur-3) var(--ease) both}
 @keyframes letterbox{from{border-block-width:0}}
+#opening-location{position:absolute;left:2.7%;top:var(--space-4);max-width:65%;padding:.35em .65em;color:var(--paper);background:var(--glass)}
 #caption{position:absolute;left:13%;right:13%;bottom:1%;margin-inline:auto;width:fit-content;max-width:74%;padding:var(--space-2) var(--space-5) .6rem;text-align:center;font:400 var(--text-2xl)/1.28 var(--serif);color:var(--paper);text-wrap:balance;background:linear-gradient(90deg,transparent,var(--glass) 8%,var(--glass) 92%,transparent);text-shadow:0 2px 5px var(--ink-950),0 0 13px var(--ink-950)}
 #caption::before{content:attr(data-voice);display:block;font:400 .62em/1.35 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ivo-hi);margin-bottom:var(--space-1)}
 #caption[data-voice="Nell"]::before{color:var(--nell-hi)}
