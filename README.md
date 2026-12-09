@@ -1,0 +1,60 @@
+# Under One Pane
+
+A two-player browser adventure about getting the last seeds on the block home before the storm.
+
+Ivo and Nell tend a greenhouse above a row of slate roofs. When the footbridge goes, they have to find their way across the block with a seed launcher, a hand-cranked fan, and each other. One gardener grows a vine across the gap. The other holds it there in the wind until their partner can fasten it to the far roof.
+
+<img src="art/screenshots/palm-house.webp" alt="The Under One Pane title screen, with Ivo and Nell carrying seeds past the lit palm house in the rain" width="100%">
+
+## What you do together
+
+| Chapter | How the two gardeners work together |
+| --- | --- |
+| The Vine Bridge | Grow and bend a crossing, catch pears from an espalier, steer a sail ferry, and collect pollen from the back of a silk moth. Ivo steers and takes the samples. Nell controls thrust and folds the wings to land. |
+| Runaway Cart | Route freight through the rooftops. One player reads the waybill, drives and brakes while the other sets the switches and locks the siding. Repair the inspection line joint by joint. |
+| The Last Shutter | Divert water to the beds, ring the carillon, and dive beneath the palm house. One player works the bell while the other swims on its air hose. The last delivery takes both gardeners to Mrs. Sen’s window. |
+
+| Bending the vine across the roofs | Two gardeners fly the silk moth |
+|:---:|:---:|
+| <img src="art/screenshots/vine-bridge.webp" alt="Split-screen game showing the two gardeners on opposite sides of the vine bridge" width="500"> | <img src="art/screenshots/moth-garden.webp" alt="Split-screen game showing the two riders on the silk moth above the flower beds" width="500"> |
+
+## Play it
+
+- Local split screen. Open `dist/stormglass.html` after building. Choose who plays Ivo and Nell in Player setup. Share one keyboard or assign a controller to either screen. The diagrams highlight the bindings for each player.
+- Online co-op. Start the game server, open Online co-op, choose the host’s gardener, and share the room code with your partner. The other gardener goes to the player who joins. Both players can choose Join voice to talk. Voice works on HTTPS or localhost. Each player can mute or leave voice during play.
+
+| Default input | Move | Tool | Jump | Dash |
+| --- | --- | --- | --- | --- |
+| Left keyboard | WASD | F | G | Left Shift |
+| Right keyboard | Arrow keys | K | L | Right Shift |
+| Gamepad | Left stick | Right trigger or X | A | B |
+
+Drag inside your view to look around, or use the right stick on a gamepad. Press P or Start to pause. The in-game Controls page covers camera keys and the controls for each machine.
+
+## Run it locally
+
+Use Node.js 22.15 or newer and pnpm 10.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm start
+```
+
+Open [localhost:2567](http://localhost:2567). A second device on the same network can join using the host’s LAN address and port 2567. Use localhost in two browser windows to test voice on one computer.
+
+## What's inside
+
+| Location | What it does |
+| --- | --- |
+| `src/campaign/` | Shared physics, puzzle rules, checkpoints, and scene timing. |
+| `src/render/` | Three.js scenes, character rigs, responsive machinery, and the two cameras. |
+| `src/ui/` and `src/input/` | Title art, menus, play prompts, and per-player controls. |
+| `server/` and `src/online/` | Two-seat Colyseus rooms, reconnects, and WebRTC voice setup. |
+| `scripts/build.mjs` | Builds the standalone HTML with models, paintings, fonts, and audio embedded. |
+
+Run `pnpm typecheck` and `pnpm test`. Use `pnpm test:campaign` to run the workshop and district routes. After changing a prop mesh, use `node scripts/bake-colliders.mjs --check` to verify its collision profile.
+
+## Credits
+
+Made by [Fahim Ahmed](https://ahmedfahim.dev/). The game uses original greenhouse environments, Tripo Studio models, and ElevenLabs dialogue and sound. Old Standard TT and Archivo Narrow ship with their SIL Open Font Licenses.

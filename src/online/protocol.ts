@@ -1,0 +1,19 @@
+import type { Match } from '../campaign/match.ts';
+import type { GardenerId } from '../input/seats.ts';
+export type Seat = GardenerId;
+export type Frame = { match: Match; seat: Seat; leftGardener: Seat; count: number; paused: boolean; actions: [boolean, boolean] };
+export type Intent = { x: number; z: number; action: boolean; jump: boolean; dash: boolean; toolZ?: number };
+export function validIntent(v: unknown): v is Intent {
+  if (!v || typeof v !== 'object') return false;
+  const i = v as Intent;
+  return (
+    Number.isFinite(i.x) &&
+    Math.abs(i.x) <= 1.42 &&
+    Number.isFinite(i.z) &&
+    Math.abs(i.z) <= 1.42 &&
+    (i.toolZ === undefined || (Number.isFinite(i.toolZ) && Math.abs(i.toolZ) <= 1)) &&
+    typeof i.action === 'boolean' &&
+    typeof i.jump === 'boolean' &&
+    typeof i.dash === 'boolean'
+  );
+}

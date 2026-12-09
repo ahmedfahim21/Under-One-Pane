@@ -1,0 +1,83 @@
+import { get } from './elements.ts';
+import { defaults, storePreferences, type Preferences } from './preferences.ts';
+type Page = 'settings' | 'credits' | 'controls' | 'network' | 'seats';
+export function menuPages(p: Preferences, change: (p: Preferences) => void, stopPreview: () => void) {
+  let active: Page | undefined;
+  const keys = [
+    'master',
+    'effects',
+    'ambience',
+    'voice',
+    'music',
+    'sensitivity',
+    'captions',
+    'largeText',
+  ] as const;
+  function apply() {
+    for (const k of keys) {
+      const input = get<HTMLInputElement>('opt-' + k),
+        v = p[k];
+      if (typeof v === 'number') {
+        input.value = String(v);
+        get('amount-' + k).textContent = v + '%';
+      } else input.checked = v;
+    }
+    document.body.classList.toggle('no-captions', !p.captions);
+    document.body.classList.toggle('large-captions', p.largeText);
+    change(p);
+  }
+  function save() {
+    apply();
+    try {
+      storePreferences(p);
+      get('settings-status').textContent = '';
+    } catch (e) {
+      console.warn('Could not store preferences', e);
+      get('settings-status').textContent =
+        'Settings apply for this session. This browser could not save them.';
+    }
+  }
+  for (const k of keys) {
+    const el = get<HTMLInputElement>('opt-' + k);
+    el.addEventListener('input', () => {
+      if (k === 'captions' || k === 'largeText') p[k] = el.checked;
+      else p[k] = el.valueAsNumber;
+      save();
+    });
+  }
+  const home = get('menu-home');
+  function show(next?: Page, focus = true) {
+    if (active !== next) stopPreview();
+    const prior = active;
+    active = next;
+    home.hidden = !!next;
+    get('menu-detail').hidden = !next;
+    document.body.classList.toggle('menu-detail-open', !!next);
+    for (const id of ['settings', 'credits', 'controls', 'network', 'seats'] as const)
+      get('page-' + id).hidden = id !== next;
+    if (next) {
+      get('detail-title').textContent = {
+        seats: 'Player setup',
+        settings: 'Settings',
+        credits: 'Credits',
+        controls: 'Player controls',
+        network: 'Online co-op',
+      }[next];
+      if (focus) get('page-back').focus();
+    } else if (focus && prior) get('open-' + prior).focus();
+  }
+  for (const id of ['settings', 'credits', 'controls', 'network', 'seats'] as const)
+    get('open-' + id).addEventListener('click', () => show(id));
+  get('page-back').addEventListener('click', () => show());
+  get('restore-settings').addEventListener('click', () => {
+    Object.assign(p, defaults);
+    save();
+  });
+  apply();
+  return {
+    show,
+    get active() {
+      return active;
+    },
+  };
+}

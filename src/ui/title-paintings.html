@@ -1,0 +1,124 @@
+<i class="palm-art">
+  <svg class="painting-motion" viewBox="0 0 1672 941" focusable="false">
+    <defs>
+      <image id="palm-vine-paint" href="PANE_VINE_DETAIL" width="640" height="500"/>
+      <filter id="vine-feather" x="-15%" y="-24%" width="130%" height="148%"><feGaussianBlur stdDeviation="3"/></filter>
+      <!-- Each mask includes a margin of the matching sky around the fine painted stems. -->
+      <mask id="palm-runner" maskUnits="userSpaceOnUse" x="24" y="24" width="540" height="216">
+        <g fill="none" stroke="white" stroke-linecap="round" filter="url(#vine-feather)">
+          <path d="M64 197Q68 157 98 139L147 122" stroke-width="43"/>
+          <path d="M140 141Q181 134 208 147Q239 168 264 140Q282 121 245 114C179 104 256 30 345 62S456 147 552 156" stroke-width="41"/>
+        </g>
+      </mask>
+      <mask id="palm-leaf" maskUnits="userSpaceOnUse" x="245" y="154" width="166" height="127">
+        <path d="M272 257Q303 209 333 199Q368 172 386 187Q392 207 368 224Q323 248 272 257Z" fill="white" stroke="white" stroke-width="25" filter="url(#vine-feather)"/>
+      </mask>
+      <mask id="palm-low-sprig" maskUnits="userSpaceOnUse" x="37" y="280" width="300" height="218">
+        <g fill="none" stroke="white" stroke-linecap="round" filter="url(#vine-feather)">
+          <path d="M199 403Q204 360 225 345L260 327" stroke-width="44"/>
+          <path d="M264 332L301 321M203 394Q190 449 155 447Q143 435 128 437Q83 407 74 458Q75 488 91 458" stroke-width="33"/>
+        </g>
+      </mask>
+      <linearGradient id="pane-rain-light" x1="100%" y1="0%" x2="0%" y2="100%">
+        <stop stop-color="#c3daea" stop-opacity="0"/><stop offset=".43" stop-color="#f6d7a2" stop-opacity=".56"/>
+        <stop offset=".86" stop-color="#ffe8bd"/><stop offset="1" stop-color="#fff4d9" stop-opacity=".7"/>
+      </linearGradient>
+      <path id="lamp-drop" d="M4.8 -16Q3 -8 .2 .5" stroke="url(#pane-rain-light)" stroke-width="1.55" stroke-linecap="round" fill="none"/>
+      <!-- The streaks disappear behind the iron glazing bars. -->
+      <clipPath id="palm-lit-panes">
+        <path d="M1162 284L1228 265 1216 408 1144 421Z M1100 313L1148 290 1137 420 1080 431Z
+                 M1351 111L1423 90 1409 217 1330 239Z M1331 253L1409 232 1400 314 1326 320Z
+                 M1029 103L1082 86 1051 142 988 163Z M1466 34L1543 12 1521 63 1450 87Z"/>
+      </clipPath>
+    </defs>
+    <g transform="translate(565 171) scale(.5)">
+      <g mask="url(#palm-runner)"><g transform="translate(552 156)"><g class="palm-sway runner-sway"><use href="#palm-vine-paint" x="-552" y="-156"/></g></g></g>
+      <g mask="url(#palm-leaf)"><g transform="translate(385 206)"><g class="palm-sway leaf-sway"><use href="#palm-vine-paint" x="-385" y="-206"/></g></g></g>
+      <g mask="url(#palm-low-sprig)"><g transform="translate(295 324)"><g class="palm-sway sprig-sway"><use href="#palm-vine-paint" x="-295" y="-324"/></g></g></g>
+    </g>
+    <g clip-path="url(#palm-lit-panes)">
+      <g transform="translate(1177 309)"><use href="#lamp-drop" class="palm-raindrop" style="--period:2.8s;--delay:-.3s"/></g>
+      <g transform="translate(1210 292) scale(.82)"><use href="#lamp-drop" class="palm-raindrop" style="--period:3.1s;--delay:-1.7s"/></g>
+      <g transform="translate(1199 357)"><use href="#lamp-drop" class="palm-raindrop" style="--period:2.45s;--delay:-1.4s"/></g>
+      <g transform="translate(1125 331) scale(.75)"><use href="#lamp-drop" class="palm-raindrop" style="--period:3.4s;--delay:-2.5s"/></g>
+      <g transform="translate(1375 130)"><use href="#lamp-drop" class="palm-raindrop" style="--period:2.55s;--delay:-.84s"/></g>
+      <g transform="translate(1407 171) scale(.87)"><use href="#lamp-drop" class="palm-raindrop" style="--period:3.6s;--delay:-2s"/></g>
+      <g transform="translate(1359 266)"><use href="#lamp-drop" class="palm-raindrop" style="--period:2.75s;--delay:-1.81s"/></g>
+      <g transform="translate(1040 112) scale(.69)"><use href="#lamp-drop" class="palm-raindrop" style="--period:3.25s;--delay:-.9s"/></g>
+      <g transform="translate(1501 34) scale(.85)"><use href="#lamp-drop" class="palm-raindrop" style="--period:3.9s;--delay:-2.78s"/></g>
+    </g>
+  </svg>
+</i>
+<i class="archive-art">
+  <svg class="painting-motion" viewBox="0 0 1672 941" focusable="false">
+    <defs>
+      <image id="moth-paint" href="PANE_MOTH_DETAIL" width="640" height="640"/>
+      <path id="moth-near" d="M312 279 Q301 292 285 294 C231 300 181 302 172 345 Q172 351 181 351 C217 350 253 379 278 363 Q284 383 300 383 Q315 392 338 379 Q365 366 389 394 Q410 415 435 424 Q400 392 375 358 L344 316Z"/>
+      <path id="moth-far" d="M311 280 C335 267 356 219 400 189 Q425 172 447 180 Q453 184 446 197 C426 231 435 266 417 277 Q433 285 424 304 Q416 328 399 342 Q390 348 394 363 C398 389 422 404 445 422 Q412 413 386 389 L360 355 L324 308Z"/>
+      <path id="moth-body" d="M305 276 Q284 276 268 274 Q249 267 246 260 Q252 251 269 255 Q289 258 301 267 C292 251 287 231 295 215 Q307 225 311 241 Q314 252 305 268 L308 272 Q319 265 330 275 Q337 281 333 293 L353 322 L359 346 Q346 337 329 319 Q313 307 309 297 Q302 297 298 292 Q293 285 305 276Z"/>
+      <clipPath id="near-wing"><use href="#moth-near"/></clipPath>
+      <clipPath id="far-wing"><use href="#moth-far"/></clipPath>
+      <clipPath id="moth-thorax"><use href="#moth-body"/></clipPath>
+      <filter id="moth-edge" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
+      <mask id="archive-repair" maskUnits="userSpaceOnUse" x="140" y="150" width="340" height="300">
+        <g fill="white" stroke="white" stroke-width="18" stroke-linejoin="round" filter="url(#moth-edge)">
+          <use href="#moth-near"/><use href="#moth-far"/><use href="#moth-body"/>
+        </g>
+      </mask>
+    </defs>
+    <g transform="translate(948 277) scale(.5)">
+      <image href="PANE_WINDOW_DETAIL" width="640" height="640" mask="url(#archive-repair)"/>
+      <g transform="translate(310 281)"><g class="moth-flight">
+        <!-- Both wings fold along the painted thorax, in its own coordinate system. -->
+        <g transform="rotate(52)">
+          <g class="moth-far"><g transform="rotate(-52) translate(-310 -281)"><use href="#moth-paint" clip-path="url(#far-wing)"/></g></g>
+          <g class="moth-near"><g transform="rotate(-52) translate(-310 -281)"><use href="#moth-paint" clip-path="url(#near-wing)"/></g></g>
+        </g>
+        <g transform="translate(-310 -281)"><use href="#moth-paint" clip-path="url(#moth-thorax)"/></g>
+      </g></g>
+    </g>
+  </svg>
+</i>
+<i class="freight-art">
+  <svg class="painting-motion" viewBox="0 0 1672 941" focusable="false">
+    <defs>
+      <radialGradient id="vapour-colour"><stop stop-color="#f9d6af" stop-opacity=".8"/><stop offset=".48" stop-color="#ecd9cc" stop-opacity=".62"/><stop offset="1" stop-color="#c5c6d2" stop-opacity="0"/></radialGradient>
+      <filter id="rough-vapour" x="-30%" y="-60%" width="160%" height="220%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".037 .061" numOctaves="3" seed="11" result="grain"/>
+        <feDisplacementMap in="SourceGraphic" in2="grain" scale="24" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <g id="painted-vapour" fill="url(#vapour-colour)" filter="url(#rough-vapour)">
+        <ellipse cx="-30" cy="2" rx="46" ry="15"/><ellipse cx="4" cy="-6" rx="38" ry="19"/><ellipse cx="28" cy="1" rx="27" ry="12"/>
+      </g>
+    </defs>
+    <!-- The bent exhaust discharges along the cab roof, towards the left. -->
+    <g transform="translate(1353 362)"><use class="steam-ribbon" href="#painted-vapour"/><use class="steam-ribbon" href="#painted-vapour" style="--delay:-2.1s"/><use class="steam-ribbon" href="#painted-vapour" style="--delay:-4.2s"/><use class="steam-ribbon" href="#painted-vapour" style="--delay:-6.3s"/></g>
+  </svg>
+</i>
+<i class="shutter-art">
+  <svg class="painting-motion" viewBox="0 0 1672 941" focusable="false">
+    <defs>
+      <g id="shutter-impact" fill="none" stroke="currentColor" stroke-linecap="round">
+        <path class="rain-strike" d="M4 -15L0 0" stroke-width="1.35"/>
+        <g class="rain-splash">
+          <path d="M0 0q-3 -4 -6 -4m7 2q3 -6 5 -7m-4 8 5 -1" stroke-width="1.1"/>
+          <circle cx="-6.8" cy="-4.2" r=".65"/><circle cx="7" cy="-7.6" r=".6"/>
+        </g>
+      </g>
+      <path id="shutter-bead" d="M0 -3Q-2 0 0 1Q1.5 0 0 -3" fill="currentColor"/>
+    </defs>
+    <!-- Contact points run up the louvres in perspective. The lower pair land on the sill. -->
+    <g class="shutter-water" transform="scale(1.672)">
+      <use href="#shutter-impact" x="682" y="131" style="--period:2.9s;--delay:-.8s"/>
+      <use href="#shutter-impact" x="735" y="99" style="--period:2.2s;--delay:-1.4s"/>
+      <use href="#shutter-impact" x="808" y="62" style="--period:3.3s;--delay:-2.5s"/>
+      <use href="#shutter-impact" x="852" y="39" style="--period:2.65s;--delay:-.4s"/>
+      <use href="#shutter-impact" x="766" y="108" style="--period:2.4s;--delay:-.3s"/>
+      <use href="#shutter-impact" x="892" y="38" style="--period:2.95s;--delay:-1.9s"/>
+      <use href="#shutter-impact" x="835" y="397" style="--period:3.5s;--delay:-1.2s"/>
+      <use href="#shutter-impact" x="904" y="366" style="--period:2.7s;--delay:-.65s"/>
+      <g transform="translate(696 159)"><use class="rain-bead" href="#shutter-bead" style="--period:3.9s;--delay:-2.8s"/></g>
+      <g transform="translate(848 79)"><use class="rain-bead" href="#shutter-bead" style="--period:4.6s;--delay:-1.5s"/></g>
+    </g>
+  </svg>
+</i>

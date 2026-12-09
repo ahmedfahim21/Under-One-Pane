@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="PANE_MARK" type="image/svg+xml">
+<title>Under One Pane · The Rooftop Conservatory</title>
+<!-- STYLE -->
+<!-- ANALYTICS -->
+</head>
+<body class="in-menu title-screen">
+<main id="stage" aria-label="Under One Pane co-op" tabindex="-1">
+  <div id="view"></div>
+  <div class="divide" aria-hidden="true"></div>
+  <div class="grade" aria-hidden="true"></div>
+  <div class="pulse" id="pulse" aria-hidden="true"></div>
+  <div id="title-card" aria-hidden="true" hidden><p class="folio"></p><h2></h2><hr><p class="card-line"></p></div>
+  <section class="mission" aria-label="Shared objective">
+    <div class="chapter-line"><span class="steps" aria-hidden="true"><i></i><i></i><i></i></span><p id="chapter">The Vine Bridge</p></div>
+    <p id="objective">Loading the rooftop…</p>
+    <p id="connection" hidden></p>
+    <div class="opening-meter" id="opening-meter" aria-label="Shutter alignment" hidden><span></span><i id="opening-needle"></i></div>
+  </section>
+  <div id="music-roll" hidden><canvas aria-label="Ivo’s bass score"></canvas><canvas aria-label="Nell’s treble score"></canvas></div>
+  <button id="pause" class="pause-key" type="button" aria-label="Pause game" disabled><i aria-hidden="true"></i><span>Pause</span></button>
+  <div class="pane seed"><p class="role">Ivo <span>Seed</span></p><div id="seed-instrument" class="instrument" hidden><span></span><output></output><div aria-hidden="true"><i></i><b></b></div></div><p class="hint" id="seed-hint"></p></div>
+  <div class="pane fan"><p class="role">Nell <span>Fan</span></p><div id="fan-instrument" class="instrument" hidden><span></span><output></output><div aria-hidden="true"><i></i><b></b></div></div><p class="hint" id="fan-hint"></p></div>
+  <p class="story" id="story" aria-live="polite"></p>
+  <div id="cinema" hidden><div id="closing" hidden inert><div class="roll"><div class="roll-names"></div><div class="roll-last"><h2 id="closing-title">Under One Pane</h2><p>Thank you for playing together.</p></div></div></div><p id="caption"></p><button id="skip" type="button">Skip scene</button></div>
+  <div id="scene-dip" aria-hidden="true" hidden></div>
+  <div id="voice-controls" hidden aria-label="Room voice">
+    <button id="voice-join" type="button">Join voice</button>
+    <button id="voice-mute" type="button" hidden>Mute mic</button>
+    <button id="voice-listen" type="button" hidden>Enable voice audio</button>
+    <p id="voice-status" role="status"></p>
+    <audio id="voice-audio" autoplay></audio>
+  </div>
+  <section class="front-menu" id="front-menu" hidden aria-labelledby="menu-title">
+    <div class="title-plate" id="title-plate" aria-hidden="true"><!-- TITLE PAINTINGS --></div>
+    <p class="maker" id="menu-maker"><span>Made by <a href="https://ahmedfahim.dev/" target="_blank" rel="noopener">Fahim Ahmed</a></span><a href="https://github.com/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="github" aria-label="GitHub" title="GitHub"></a><a href="https://x.com/ahmedfahim21_" target="_blank" rel="noopener" class="logo" data-logo="x" aria-label="X" title="X"></a><a href="https://github.com/sponsors/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="sponsor" aria-label="Sponsor on GitHub" title="Sponsor on GitHub"></a>
+      <span class="scenery-picker" role="group" aria-label="Title artwork">
+      <button id="scenery-previous" type="button" aria-label="Previous artwork">‹</button>
+      <span id="scenery-name" class="sr-only" aria-live="polite">The palm house</span>
+      <button id="scenery-next" type="button" aria-label="Next artwork">›</button>
+    </span>
+    </p>
+    <div class="menu-inner">
+      <div class="menu-mast"><img src="PANE_MARK" alt=""><p id="menu-chapter" class="folio">The rooftop conservatory</p></div>
+      <div id="menu-home">
+        <h1 id="menu-title">Under One Pane</h1>
+        <div class="title-lockup" aria-hidden="true"><span class="lockup-under">Under</span><span id="lockup-name">One Pane</span></div>
+        <p id="menu-line">The last seeds on the block are in a drawer across the footbridge.</p>
+        <nav class="menu-actions" aria-label="Game menu">
+          <button id="menu-play" type="button">Enter the greenhouse</button>
+          <button id="open-network" type="button">Online co-op</button>
+          <button id="open-seats" type="button">Player setup</button>
+          <button id="open-settings" type="button">Settings</button>
+          <button id="open-controls" type="button">Player controls</button>
+          <button id="open-credits" type="button">Credits</button>
+          <button id="reset" type="button" disabled>Restart chapter</button>
+          <button id="main-title" type="button" hidden>Save and return to title</button>
+        </nav>
+        <p class="play-format">Local split screen <i aria-hidden="true"></i> Two players</p>
+      </div>
+      <div id="menu-detail" hidden>
+        <button id="page-back" type="button">← Back</button><h2 id="detail-title">Settings</h2>
+        <section id="page-seats" hidden><div id="seat-list"></div><p id="seat-status" role="status"></p><button id="seats-play" type="button">Play together</button></section>
+        <section id="page-settings" hidden aria-label="Settings">
+        <fieldset><legend>Audio mix</legend><label class="setting" for="opt-master"><span>Master volume</span><output id="amount-master" for="opt-master"></output><input type="range" id="opt-master" min="0" max="100" step="5"></label><label class="setting" for="opt-music"><span>Bells and music</span><output id="amount-music" for="opt-music"></output><input id="opt-music" type="range" min="0" max="100" step="5"></label>
+        <label class="setting" for="opt-voice"><span>Voices</span><output id="amount-voice" for="opt-voice"></output><input type="range" id="opt-voice" min="0" max="100" step="5"></label><label class="setting" for="opt-effects"><span>Sound effects</span><output id="amount-effects" for="opt-effects"></output><input type="range" id="opt-effects" min="0" max="100" step="5"></label><label class="setting" for="opt-ambience"><span>Ambience</span><output id="amount-ambience" for="opt-ambience"></output><input type="range" id="opt-ambience" min="0" max="100" step="5"></label>
+        <button id="sound" type="button">Preview voice</button></fieldset>
+        <fieldset><legend>Camera and subtitles</legend><label class="setting" for="opt-sensitivity"><span>Look sensitivity</span><output id="amount-sensitivity" for="opt-sensitivity"></output><input type="range" id="opt-sensitivity" min="25" max="200" step="5"></label>
+        <label class="check"><input type="checkbox" id="opt-captions" checked> Show subtitles</label>
+        <label class="check"><input type="checkbox" id="opt-largeText"> Larger subtitles</label></fieldset>
+        <button id="restore-settings" type="button">Restore defaults</button><p id="settings-status" role="status"></p></section>
+        <section id="page-controls" hidden aria-label="Default controls">
+          <table><thead><tr><th scope="col">Input</th><th scope="col">Move</th><th scope="col">Tool</th><th scope="col">Jump</th><th scope="col">Dash</th></tr></thead><tbody>
+            <tr><th scope="row">Left keyboard</th><td>WASD</td><td>F</td><td>G</td><td>Left Shift</td></tr>
+            <tr><th scope="row">Right keyboard</th><td>Arrows</td><td>K</td><td>L</td><td>Right Shift</td></tr>
+            <tr><th scope="row">Controller</th><td>Left stick</td><td>RT / R2</td><td>A / ×</td><td>B / ○</td></tr>
+          </tbody></table>
+          <dl class="control-guide">
+            <dt>Camera</dt><dd>Drag inside your view or use the right stick. Left keyboard uses Q/E and R/C, with Z to recenter. Right keyboard uses J and ;, I and comma, and M to recenter.</dd>
+            <dt>Machines</dt><dd>On rooftops, hold your tool and move forward or back to operate your partner’s support. Hold jump to open the inspection tram or diving bell chart.</dd>
+            <dt>Moth garden</dt><dd>Hold dash to open the field chart. Nell uses jump to fold the wings so Ivo can collect pollen.</dd>
+            <dt>Pause</dt><dd>Press P or Start. In online co-op, the keyboard uses the left layout.</dd>
+          </dl>
+        </section>
+        <section id="page-network" hidden aria-label="Play online">      <section id="online" aria-label="Online co-op" hidden>
+        <div id="room-role"><p>Choose your gardener when creating a room.</p><div class="role-choices" role="group" aria-label="Room creator's gardener"><button id="room-ivo" class="seed" type="button" aria-pressed="true">Ivo</button><button id="room-nell" class="fan" type="button" aria-pressed="false">Nell</button></div></div>
+        <button type="button" id="online-device">Input · keyboard</button><div id="online-device-art"></div><div class="room-controls"><button id="create-room" type="button">Create room</button>
+        <input id="room-code" aria-label="Room code" placeholder="Room code" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button id="join-room" type="button" disabled>Join room</button>
+        <button id="leave-room" type="button" hidden>Leave room</button></div>
+        <p id="room-status" role="status"></p>
+      </section>
+      <p id="offline-network" hidden>For network co-op, run <code>pnpm start</code> in the game folder and open <a href="http://localhost:2567">the local server</a>.</p>
+</section>
+        <section id="page-credits" hidden aria-label="Game credits"><dl>
+        <dt>Made by</dt><dd>Fahim Ahmed<br><small class="maker"><a href="https://ahmedfahim.dev/" target="_blank" rel="noopener">ahmedfahim.dev</a><a href="https://github.com/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="github" aria-label="GitHub" title="GitHub"></a><a href="https://x.com/ahmedfahim21_" target="_blank" rel="noopener" class="logo" data-logo="x" aria-label="X" title="X"></a><a href="https://github.com/sponsors/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="sponsor" aria-label="Sponsor on GitHub" title="Sponsor on GitHub"></a></small></dd>
+        <dt>Gardeners</dt><dd>Ivo &amp; Nell</dd><dt>Voices</dt><dd>George as Ivo<br>Lily as Nell</dd>
+        <dt>Dialogue and sound generation</dt><dd>ElevenLabs</dd>
+        <dt>Character and prop models</dt><dd>Tripo Studio</dd>
+        <dt>Environment art</dt><dd>Blender landmarks and painted environments</dd>
+        <dt>Typography</dt><dd>Old Standard TT &amp; Archivo Narrow, with hand-drawn title lettering<br><small>SIL Open Font License</small></dd>
+        <dt>Engine and online play</dt><dd>Three.js &amp; Colyseus</dd></dl></section>
+      </div>
+    </div>
+  </section>
+  <div id="loading" class="overlay"><div class="loading-indicator"></div><p>Opening the conservatory…</p></div>
+  <div id="win" class="overlay" hidden><div class="end-copy"><p class="folio" id="win-kicker"></p><h2 id="win-title">Across the gap</h2><hr aria-hidden="true"><p id="win-message"></p><div class="end-actions"><button id="to-title" type="button" hidden>Return to title</button><button id="again" type="button">Continue</button></div></div><p id="end-links" class="maker" hidden><span>Made by <a href="https://ahmedfahim.dev/" target="_blank" rel="noopener">Fahim Ahmed</a></span><a href="https://github.com/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="github" aria-label="GitHub" title="GitHub"></a><a href="https://x.com/ahmedfahim21_" target="_blank" rel="noopener" class="logo" data-logo="x" aria-label="X" title="X"></a><a href="https://github.com/sponsors/ahmedfahim21" target="_blank" rel="noopener" class="logo" data-logo="sponsor" aria-label="Sponsor on GitHub" title="Sponsor on GitHub"></a></p></div>
+</main>
+<!-- MODELS -->
+<!-- SCRIPT -->
+</body>
+</html>

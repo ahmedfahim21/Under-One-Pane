@@ -1,0 +1,581 @@
+{
+  "direction": "Stormglass is played without a score: the storm, the machinery and the carillon carry the sound. Effects are close-mic'd foley of real materials from the world: wet slate, timber, cast iron, copper, glass, soil and leaves. Pitched cues come from the same tubular chimes as the carillon (A3 C4 E4 / G4 A4 C5), so every musical sound in the game is one instrument. No synths, no braams, no whooshy UI.",
+  "sfx": [
+    {
+      "id": "cue-grow",
+      "group": "cue",
+      "hook": "play('grow'): vine, bumper or foothold grows.",
+      "seconds": 1.6,
+      "influence": 0.55,
+      "text": "A living green vine rapidly growing and unfurling: wet fibrous stems stretching and creaking, leaves snapping open with a soft rustle, close-mic'd foley, no music."
+    },
+    {
+      "id": "cue-hold",
+      "group": "cue",
+      "hook": "play('hold'): the bridge vine bends and takes weight.",
+      "seconds": 1.4,
+      "influence": 0.55,
+      "text": "A thick green vine bending under heavy weight: a deep woody groan, taut fibres creaking, a few leaves shaking, close-mic'd foley, no music."
+    },
+    {
+      "id": "cue-secure",
+      "group": "cue",
+      "hook": "play('secure'): latch closes / shutter sealed.",
+      "seconds": 1.3,
+      "influence": 0.6,
+      "text": "A heavy cast-iron window latch swinging down and snapping shut, ratchet teeth catching with two firm metallic clicks, close-mic'd, dry room, no music."
+    },
+    {
+      "id": "cue-retry",
+      "group": "cue",
+      "hook": "play('retry'): fault, spill, wrong move.",
+      "seconds": 1.0,
+      "influence": 0.55,
+      "text": "A soft hollow wooden thunk followed by a short sagging creak of old timber, a gentle mistake sound, close-mic'd foley, no music, no buzzer."
+    },
+    {
+      "id": "cue-checkpoint",
+      "group": "cue",
+      "hook": "play('checkpoint'): belay / workshop move saved. Rising A4-E5 from Nell's treble bell.",
+      "chime": {
+        "from": "bell-high",
+        "notes": [
+          [
+            440,
+            0
+          ],
+          [
+            659.25,
+            0.12
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cue-finish",
+      "group": "cue",
+      "hook": "play('finish'): chapter complete. Bass chime rolling C4-E4-G4-C5.",
+      "chime": {
+        "from": "bell-low",
+        "notes": [
+          [
+            261.63,
+            0
+          ],
+          [
+            329.63,
+            0.115
+          ],
+          [
+            392,
+            0.23
+          ],
+          [
+            523.25,
+            0.345
+          ]
+        ]
+      }
+    },
+    {
+      "id": "bell-low",
+      "group": "bell",
+      "hook": "bell(0, key): Ivo's bass bells, keys 0/1/2 = A3, C4, E4.",
+      "seconds": 3.5,
+      "influence": 0.75,
+      "tuneTo": [
+        220,
+        261.63,
+        329.63
+      ],
+      "text": "A single low tubular chime bell struck once with a soft mallet, deep mellow tone, long natural ring, close-mic'd, nothing else."
+    },
+    {
+      "id": "bell-high",
+      "group": "bell",
+      "hook": "bell(1, key): Nell's treble bells, keys 0/1/2 = G4, A4, C5.",
+      "seconds": 3.5,
+      "influence": 0.75,
+      "tuneTo": [
+        392,
+        440,
+        523.25
+      ],
+      "text": "A single tubular chime struck once with a leather mallet, clear bright tone, long natural ring, close-mic'd, nothing else."
+    },
+    {
+      "id": "amb-storm",
+      "group": "ambience",
+      "hook": "Outdoor bed in every chapter until the shutter is secured; ambience() wind gain.",
+      "seconds": 30,
+      "loop": true,
+      "influence": 0.45,
+      "text": "Steady heavy rain falling on slate rooftops and greenhouse glass panes, overflowing copper gutters gurgling, gusts of wind passing over chimneys, no thunder, no music."
+    },
+    {
+      "id": "amb-sheltered",
+      "group": "ambience",
+      "hook": "shutter.secured: rain heard from inside the sealed glasshouse.",
+      "seconds": 30,
+      "loop": true,
+      "influence": 0.45,
+      "text": "Rain heard from inside a closed Victorian glasshouse: muffled patter on the glass roof above, slow water drips onto leaves and soil, quiet warm room tone, calm, no music."
+    },
+    {
+      "id": "amb-wind",
+      "group": "ambience",
+      "hook": "Exposed rooftop walks; layer with amb-storm, gain follows ambience() wind.",
+      "seconds": 30,
+      "loop": true,
+      "influence": 0.45,
+      "text": "Gusty storm wind across high rooftops, a low hollow howl through a chimney cowl, loose slates rattling faintly, no rain, no music."
+    },
+    {
+      "id": "amb-night-garden",
+      "group": "ambience",
+      "hook": "Bridge expedition: moth garden.",
+      "seconds": 30,
+      "loop": true,
+      "influence": 0.45,
+      "text": "A walled garden at night in light drizzle: soft rain on large leaves, distant crickets, a faint dripping gutter, calm and quiet, no music."
+    },
+    {
+      "id": "amb-underwater",
+      "group": "ambience",
+      "hook": "Shutter expedition: inside the diving bell / swimming.",
+      "seconds": 30,
+      "loop": true,
+      "influence": 0.45,
+      "text": "Submerged underwater ambience in a flooded stone cistern: deep muffled water pressure, slow rising air bubbles, faint distant metal creaks, no music."
+    },
+    {
+      "id": "amb-rail-roll",
+      "group": "ambience",
+      "hook": "Cart and tram motion; ambience() carriage gain and playbackRate follow speed.",
+      "seconds": 12,
+      "loop": true,
+      "influence": 0.55,
+      "text": "A small iron maintenance cart rolling steadily on old rails: rhythmic wheel clicks over rail joints, low metal rumble, axle squeak, constant speed, no music."
+    },
+    {
+      "id": "thunder-distant-1",
+      "group": "ambience",
+      "hook": "Occasional one-shot over amb-storm while the storm is open (every 25-60 s).",
+      "seconds": 7,
+      "influence": 0.5,
+      "text": "Distant rolling thunder over a city in heavy rain, low and long, no close crack, no music."
+    },
+    {
+      "id": "thunder-distant-2",
+      "group": "ambience",
+      "hook": "Alternate of thunder-distant-1.",
+      "seconds": 8,
+      "influence": 0.5,
+      "text": "Far-off thunder rumbling slowly across hills in a storm, deep and soft, no music."
+    },
+    {
+      "id": "step-wood",
+      "group": "foley",
+      "hook": "Footstep on timber decks and planks; alternate variants.",
+      "seconds": 0.5,
+      "influence": 0.65,
+      "variants": 4,
+      "text": "A single footstep of a leather work boot on wet wooden planks, close-mic'd foley, no other sounds."
+    },
+    {
+      "id": "step-slate",
+      "group": "foley",
+      "hook": "Footstep on slate roofs, brick and stone; alternate variants.",
+      "seconds": 0.5,
+      "influence": 0.65,
+      "variants": 4,
+      "text": "A single footstep of a leather work boot on wet slate roof tiles, a slight gritty scrape, close-mic'd foley, no other sounds."
+    },
+    {
+      "id": "effort-ivo-jump",
+      "group": "foley",
+      "hook": "Ivo vocal effort on jump.",
+      "seconds": 0.55,
+      "influence": 0,
+      "text": "",
+      "variants": 2,
+      "voice": {
+        "id": "JBFqnCBsd6RMkjVDRZzb",
+        "takes": [
+          "[short exertion grunt] Hup!",
+          "[exhales sharply with effort] Hah!"
+        ]
+      }
+    },
+    {
+      "id": "effort-ivo-fall",
+      "group": "foley",
+      "hook": "Ivo vocal effort on fall.",
+      "seconds": 0.75,
+      "influence": 0,
+      "text": "",
+      "variants": 2,
+      "voice": {
+        "id": "JBFqnCBsd6RMkjVDRZzb",
+        "takes": [
+          "[gasps, startled] Ah!",
+          "[short startled yelp] Wah!"
+        ]
+      }
+    },
+    {
+      "id": "effort-nell-jump",
+      "group": "foley",
+      "hook": "Nell vocal effort on jump.",
+      "seconds": 0.55,
+      "influence": 0,
+      "text": "",
+      "variants": 2,
+      "voice": {
+        "id": "pFZP5JQG7iQjIQuC4Bku",
+        "takes": [
+          "[short exertion grunt] Hup!",
+          "[exhales sharply with effort] Hah!"
+        ]
+      }
+    },
+    {
+      "id": "effort-nell-fall",
+      "group": "foley",
+      "hook": "Nell vocal effort on fall.",
+      "seconds": 0.75,
+      "influence": 0,
+      "text": "",
+      "variants": 2,
+      "voice": {
+        "id": "pFZP5JQG7iQjIQuC4Bku",
+        "takes": [
+          "[gasps, startled] Ah!",
+          "[short startled yelp] Wah!"
+        ]
+      }
+    },
+    {
+      "id": "effort-ivo-land",
+      "group": "foley",
+      "hook": "Ivo breath after a heavy landing.",
+      "seconds": 0.55,
+      "influence": 0,
+      "text": "",
+      "voice": {
+        "id": "JBFqnCBsd6RMkjVDRZzb",
+        "takes": [
+          "[quiet involuntary breath on impact] Oof."
+        ]
+      }
+    },
+    {
+      "id": "effort-nell-land",
+      "group": "foley",
+      "hook": "Nell breath after a heavy landing.",
+      "seconds": 0.55,
+      "influence": 0,
+      "text": "",
+      "voice": {
+        "id": "pFZP5JQG7iQjIQuC4Bku",
+        "takes": [
+          "[quiet involuntary breath on impact] Oof."
+        ]
+      }
+    },
+    {
+      "id": "planter-lift",
+      "group": "foley",
+      "hook": "Ivo lifts the terracotta planter off the timber bench.",
+      "seconds": 0.65,
+      "influence": 0.77,
+      "text": "One small heavy unglazed terracotta plant pot being lifted gently from a dry wooden bench. A short gritty ceramic scrape away from the wood, then a tiny brush of loose dry soil. Close-miked natural foley, soft and understated, one event, no crash, no footsteps, no voices, no background."
+    },
+    {
+      "id": "planter-set",
+      "group": "foley",
+      "hook": "Ivo settles the terracotta planter on the wooden window sill.",
+      "seconds": 0.65,
+      "influence": 0.78,
+      "text": "One small heavy unglazed terracotta garden pot gently set down on a solid wooden windowsill, one short woody knock under a muted ceramic clack and a tiny settling of dry grit. Close-miked realistic game foley, very short dry tail, no smash, no rattle, no voices, no background."
+    },
+    {
+      "id": "step-metal",
+      "group": "foley",
+      "hook": "Footstep on iron gantries and grates; alternate variants.",
+      "seconds": 0.5,
+      "influence": 0.65,
+      "variants": 3,
+      "text": "A single footstep of a leather work boot on a wet iron grate walkway, a dull metallic ring, close-mic'd foley, no other sounds."
+    },
+    {
+      "id": "jump",
+      "group": "foley",
+      "hook": "Jump take-off.",
+      "seconds": 0.5,
+      "influence": 0.6,
+      "variants": 2,
+      "text": "A person pushing off to jump: a quick boot scuff and a light rustle of a canvas work coat, no voice, close-mic'd foley."
+    },
+    {
+      "id": "jump-double",
+      "group": "foley",
+      "hook": "Second jump in the air.",
+      "seconds": 0.5,
+      "influence": 0.6,
+      "text": "A short soft flap of a canvas coat and a light swish of air, no voice, close-mic'd foley."
+    },
+    {
+      "id": "land",
+      "group": "foley",
+      "hook": "Landing after a jump.",
+      "seconds": 0.6,
+      "influence": 0.6,
+      "variants": 2,
+      "text": "Both leather boots landing firmly on wet wooden boards after a jump, a coat rustle, no voice, close-mic'd foley."
+    },
+    {
+      "id": "dash",
+      "group": "foley",
+      "hook": "Dash.",
+      "seconds": 0.6,
+      "influence": 0.6,
+      "text": "A quick lunge: fast heavy canvas coat swish and a short rush of air past the body, two scuffing boot steps, no voice, close-mic'd foley."
+    },
+    {
+      "id": "fall-retrieve",
+      "group": "foley",
+      "hook": "A gardener falls and is retrieved.",
+      "seconds": 1.2,
+      "influence": 0.55,
+      "text": "A soft cloth-and-rope tug: a safety rope snapping taut and a person caught and swung back, canvas rustle, no voice, no music."
+    },
+    {
+      "id": "tool-seed-fire",
+      "group": "tool",
+      "hook": "Ivo's seed launcher fires.",
+      "seconds": 0.8,
+      "influence": 0.6,
+      "variants": 2,
+      "text": "A small brass hand-pumped pneumatic garden launcher firing a seed: a soft compressed-air pop and puff with a tiny spring click, close-mic'd foley, no gunshot."
+    },
+    {
+      "id": "tool-seed-impact",
+      "group": "tool",
+      "hook": "Seed lands in soil / planter.",
+      "seconds": 0.7,
+      "influence": 0.6,
+      "text": "A large seed thudding into wet garden soil with a soft muddy squelch, close-mic'd foley, no music."
+    },
+    {
+      "id": "tool-fan-start",
+      "group": "tool",
+      "hook": "Nell's fan begins blowing.",
+      "seconds": 1.4,
+      "influence": 0.7,
+      "text": "A hand-cranked brass blower fan starting from complete silence: blades clicking and whirring faster and faster, rising pitch, a growing rush of air, close-mic'd, no motor, no music."
+    },
+    {
+      "id": "tool-fan-loop",
+      "group": "tool",
+      "hook": "Nell's fan held (state.blowing). Loop.",
+      "seconds": 4,
+      "loop": true,
+      "influence": 0.55,
+      "text": "A brass garden blower fan spinning steadily: constant soft whir of blades and a steady stream of rushing air, close-mic'd, no motor hum, no music."
+    },
+    {
+      "id": "mech-crank",
+      "group": "mechanism",
+      "hook": "Shutter crank, winding drums, any hand crank turning. Loop.",
+      "seconds": 3,
+      "loop": true,
+      "influence": 0.6,
+      "text": "An old iron hand crank turning steadily: a rhythmic ratchet clicking and a low gear grind, close-mic'd foley, no music."
+    },
+    {
+      "id": "mech-gears",
+      "group": "mechanism",
+      "hook": "Meshing drums, mirrors turning on a shared chain.",
+      "seconds": 2,
+      "influence": 0.7,
+      "text": "Heavy cast-iron gear wheels turning slowly a quarter turn: loud chunky teeth clacking against each other, a grinding metallic rumble, then a heavy clunk as they stop, close-mic'd foley, no music."
+    },
+    {
+      "id": "mech-chain",
+      "group": "mechanism",
+      "hook": "Hoist chain reversing, storm bells rehung, ferry chain.",
+      "seconds": 2,
+      "influence": 0.6,
+      "text": "A heavy iron hoist chain rattling over a sprocket wheel and stopping, close-mic'd foley, no music."
+    },
+    {
+      "id": "mech-drawer",
+      "group": "mechanism",
+      "hook": "Archive drawer worked free.",
+      "seconds": 1.6,
+      "influence": 0.6,
+      "text": "A heavy swollen wooden archive drawer dragged open in jerks, wood scraping on wood, a final knock as it frees, close-mic'd foley, no music."
+    },
+    {
+      "id": "mech-mirror",
+      "group": "mechanism",
+      "hook": "Brass mirror pivoting.",
+      "seconds": 1.2,
+      "influence": 0.6,
+      "text": "A tall brass-framed mirror pivoting on an old iron hinge, a slow metallic squeak and a soft settle, close-mic'd foley, no music."
+    },
+    {
+      "id": "mech-lever",
+      "group": "mechanism",
+      "hook": "Points lever, cart switch, signal shunt.",
+      "seconds": 1.0,
+      "influence": 0.6,
+      "text": "A railway points lever thrown hard: an iron lever swinging and locking into its notch with a heavy clank, close-mic'd foley, no music."
+    },
+    {
+      "id": "mech-door",
+      "group": "mechanism",
+      "hook": "Station door / hatch opening.",
+      "seconds": 2.0,
+      "influence": 0.6,
+      "text": "An old wooden station door with iron hinges creaking open slowly, a latch click at the start, close-mic'd foley, no music."
+    },
+    {
+      "id": "mech-slats",
+      "group": "mechanism",
+      "hook": "Shutter slats closing in sequence.",
+      "seconds": 1.8,
+      "influence": 0.6,
+      "text": "Wooden shutter slats tilting closed one after another in a quick rippling clatter, finishing with a solid knock, close-mic'd foley, no music."
+    },
+    {
+      "id": "rail-points-lock",
+      "group": "mechanism",
+      "hook": "Ivo seats a railway switch detent.",
+      "seconds": 0.7,
+      "influence": 0.78,
+      "text": "One short throw of a small mechanical railway points lever. Dry short sliding steel linkage ending in one precise firm steel-on-steel detent click. Close-miked practical foley, no door, no wheels, no music or background."
+    },
+    {
+      "id": "rail-safety-dogs",
+      "group": "mechanism",
+      "hook": "The sprung safety dogs catch the tram axle.",
+      "seconds": 0.78,
+      "influence": 0.8,
+      "text": "A single heavy spring-loaded cast iron safety pawl catches a small railway inspection tram axle. Sudden deep mechanical knock, one short paired metallic rebound, close-miked dry workshop foley with no train horn, voice, music or background."
+    },
+    {
+      "id": "shutter-latch-seat",
+      "group": "mechanism",
+      "hook": "The storm shutter keeper catches under load.",
+      "seconds": 0.85,
+      "influence": 0.8,
+      "text": "One substantial oiled brass keeper latch swings shut under tension, a short weighty iron knock followed by a single bright close brass click as the catch seats. Small old greenhouse machinery, close dry foley, no chamber reverb, no opening, no wind, no music."
+    },
+    {
+      "id": "mech-cart-brake",
+      "group": "mechanism",
+      "hook": "Cart or tram braking at a joint.",
+      "seconds": 1.6,
+      "influence": 0.6,
+      "text": "An iron cart brake shoe pressing on a wheel: a short controlled metal squeal fading as the cart slows, close-mic'd, no music."
+    },
+    {
+      "id": "mech-couple",
+      "group": "mechanism",
+      "hook": "Signal cars bump / couple while shunting.",
+      "seconds": 1.0,
+      "influence": 0.6,
+      "text": "Two small iron rail wagons bumping together and coupling with a heavy clank and a buffer thud, close-mic'd foley, no music."
+    },
+    {
+      "id": "elec-splice",
+      "group": "mechanism",
+      "hook": "Copper splice closes, track goes live.",
+      "seconds": 1.2,
+      "influence": 0.6,
+      "text": "Two copper wires twisted together closing a circuit: a short sharp electric crackle and a small spark snap, then a faint steady hum, no music."
+    },
+    {
+      "id": "elec-lamp-on",
+      "group": "mechanism",
+      "hook": "Signal lamp / live rail lights up: a heavy switch click (the take is cut to its first click).",
+      "seconds": 1.4,
+      "influence": 0.7,
+      "text": "An old bakelite light switch clicked on, then a warm electric filament hum fading in and holding steady, close-mic'd, no music.",
+      "slice": [
+        0,
+        0.5
+      ]
+    },
+    {
+      "id": "water-slosh",
+      "group": "mechanism",
+      "hook": "Sash tanks / header water shifting.",
+      "seconds": 1.8,
+      "influence": 0.6,
+      "text": "Water sloshing inside a metal tank as it tilts, a heavy splash against the walls, close-mic'd foley, no music."
+    },
+    {
+      "id": "water-pour",
+      "group": "mechanism",
+      "hook": "Water dividing / transferring into a tank.",
+      "seconds": 2.0,
+      "influence": 0.6,
+      "text": "Water pouring from a copper pipe into a half-full metal tank, a steady splashing stream, close-mic'd foley, no music."
+    },
+    {
+      "id": "glass-crack",
+      "group": "mechanism",
+      "hook": "Brittle awning / cracked pane under foot.",
+      "seconds": 1.0,
+      "influence": 0.6,
+      "text": "A brittle pane of old greenhouse glass cracking under weight, a sharp creaking splinter without fully shattering, close-mic'd foley, no music."
+    },
+    {
+      "id": "air-bubbles",
+      "group": "mechanism",
+      "hook": "Air bell gives air / two pulls on the hose.",
+      "seconds": 1.6,
+      "influence": 0.6,
+      "text": "A burst of large air bubbles released underwater from a hose, rising and gurgling, close-mic'd, no music."
+    },
+    {
+      "id": "moth-wings",
+      "group": "mechanism",
+      "hook": "Moth flight boost.",
+      "seconds": 0.8,
+      "influence": 0.55,
+      "text": "A large silk moth beating its soft wings a few times, a delicate papery flutter, close-mic'd, no music."
+    },
+    {
+      "id": "ui-move",
+      "group": "ui",
+      "hook": "Menu focus moves.",
+      "seconds": 0.5,
+      "influence": 0.65,
+      "text": "A single soft tap of a pencil on a wooden desk, very short and quiet, close-mic'd, no other sounds.",
+      "slice": [
+        0.08,
+        0.3
+      ]
+    },
+    {
+      "id": "ui-confirm",
+      "group": "ui",
+      "hook": "Menu confirm / Enter the greenhouse.",
+      "seconds": 0.7,
+      "influence": 0.65,
+      "text": "A thick paper page being turned briskly and a soft wooden click, very short, close-mic'd, no other sounds."
+    },
+    {
+      "id": "ui-pause",
+      "group": "ui",
+      "hook": "Pause opens.",
+      "seconds": 0.7,
+      "influence": 0.7,
+      "text": "A hardback notebook snapped shut on a wooden desk: one soft papery thump, very short, close-mic'd, dry, no other sounds."
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+node_modules/
+dist/
+.DS_Store
+.env
+.env.*
+
+assets/audio/masters/
+
+.vercel/
+/deploy.md
+
+# Keep raw Tripo exports local. These four working-library models ship in the game.
+/assets/source-imports/
+/assets/library/*
+!/assets/library/garden/
+/assets/library/garden/*
+!/assets/library/garden/potted-flower-cluster.glb
+!/assets/library/machines/
+/assets/library/machines/*
+!/assets/library/machines/crank-reel.glb
+!/assets/library/machines/drum-housing.glb
+!/assets/library/structures/
+/assets/library/structures/*
+!/assets/library/structures/braced-square-frame.glb

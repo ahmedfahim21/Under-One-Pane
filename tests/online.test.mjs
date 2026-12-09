@@ -1,0 +1,232 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { setTimeout as wait } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { Client } from '@colyseus/sdk';
+import { createServer } from '../server/game.ts';
+import { newMatch, tickMatch, finishFilm, chapterCommand } from '../src/campaign/match.ts';
+import { neutral } from '../src/core/player.ts';
+
+function observe(room) {
+  const state = { frame: undefined };
+  room.onMessage('frame', (frame) => {
+    state.frame = frame;
+  });
+  room.send('ready');
+  return state;
+}
+async function until(condition) {
+  const end = Date.now() + 3000;
+  while (!condition() && Date.now() < end) await wait(15);
+  assert.ok(condition(), String(condition));
+}
+
+test('two real WebSocket clients share one campaign, with assigned seats, a two-player limit and replacement', async () => {
+  const fixture = fileURLToPath(new URL('../src/ui/index.html', import.meta.url));
+  const server = createServer(fixture);
+  await server.listen(0, '127.0.0.1');
+  const url = 'http://127.0.0.1:' + server.transport.server.address().port;
+  const rooms = [];
+  try {
+    assert.deepEqual(await (await fetch(url + '/health')).json(), { status: 'ok' });
+    assert.match(await (await fetch(url)).text(), /id="create-room"/);
+    const client = new Client(url),
+      host = await client.create('greenhouse');
+    rooms.push(host);
+    const a = observe(host);
+    await until(() => a.frame?.count === 1);
+    assert.equal(a.frame.seat, 0);
+    assert.deepEqual(a.frame.match, newMatch());
+    const guest = await new Client(url).joinById(host.roomId);
+    rooms.push(guest);
+    const b = observe(guest);
+    await until(() => a.frame?.count === 2 && b.frame?.count === 2);
+    assert.equal(b.frame.seat, 1);
+    await assert.rejects(() => new Client(url).joinById(host.roomId));
+    const calls = [[], []], signals = [], stops = [];
+    host.onMessage('voice-start', message => calls[0].push(message));
+    guest.onMessage('voice-start', message => calls[1].push(message));
+    guest.onMessage('voice-signal', message => signals.push(message));
+    guest.onMessage('voice-stop', () => stops.push(true));
+    host.send('voice-join');
+    await wait(35);
+    assert.deepEqual(calls, [[], []]);
+    guest.send('voice-join');
+    await until(() => calls[0].length === 1 && calls[1].length === 1);
+    const call = calls[0][0].call;
+    assert.deepEqual(calls[0][0], { call, offerer: true, iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] });
+    assert.deepEqual(calls[1][0], { ...calls[0][0], offerer: false });
+    const signal = { kind: 'offer', sdp: 'v=0\r\n' };
+    host.send('voice-signal', { call: call - 1, signal });
+    host.send('voice-signal', { call, signal: { ...signal, sdp: 'bad' } });
+    host.send('voice-signal', { call, signal: { ...signal, extra: 'ignored' } });
+    await until(() => signals.length > 0);
+    assert.deepEqual(signals, [{ call, signal }]);
+    host.send('voice-leave');
+    await until(() => stops.length === 1);
+    host.send('voice-join');
+    await until(() => calls[0].length === 2 && calls[1].length === 2);
+    assert.ok(calls[0][1].call > call);
+    host.send('voice-leave');
+    guest.send('voice-leave');
+    host.send('command', 'skip');
+    await until(() => a.frame.match.reel === null && b.frame.match.reel === null);
+    const start = structuredClone(a.frame.match.session.state);
+    guest.send('input', { ...neutral, x: 999, dash: true });
+    await wait(120);
+    assert.deepEqual(a.frame.match.session.state, start);
+    guest.send('input', { ...neutral, x: 1, dash: false, seat: 0 });
+    await until(() => a.frame.match.session.state.fan.x > start.fan.x + 0.25);
+    guest.send('command', 'pause');
+    await until(() => a.frame.paused && b.frame.paused);
+    assert.deepEqual(a.frame.match, b.frame.match);
+    assert.deepEqual(a.frame.match.session.state.seed, start.seed);
+    const paused = structuredClone(a.frame.match);
+    guest.send('input', { ...neutral, z: 1, dash: true });
+    await wait(100);
+    assert.deepEqual(a.frame.match, paused);
+    host.send('command', 'resume');
+    await until(() => !a.frame.paused && !b.frame.paused);
+    guest.reconnection.minUptime = 0;
+    let recovered = false;
+    guest.onReconnect(() => {
+      recovered = true;
+      guest.send('ready');
+    });
+    void guest.leave(false);
+    await until(() => a.frame.count === 1);
+    await until(() => recovered && a.frame.count === 2 && b.frame.count === 2);
+    assert.equal(b.frame.seat, 1);
+    assert.equal(b.frame.match.session.state.fan.x, paused.session.state.fan.x);
+    // Ivo dashes straight toward the root planter. Both endpoints must see the same contact.
+    const blockedAt = a.frame.match.session.state.seed.x;
+    host.send('input', { ...neutral, x: 1, z: 0.18, dash: true });
+    await until(() => a.frame.match.session.state.seed.x > blockedAt + 0.45);
+    await wait(240);
+    host.send('command', 'pause');
+    await until(() => a.frame.paused && b.frame.paused);
+    assert.deepEqual(a.frame.match.session.state, b.frame.match.session.state);
+    assert.ok(a.frame.match.session.state.seed.x < -4.15);
+    host.send('command', 'resume');
+    await until(() => !a.frame.paused);
+    await guest.leave();
+    rooms.pop();
+    await until(() => a.frame.count === 1);
+    const waiting = structuredClone(a.frame.match);
+    host.send('input', { ...neutral, x: -1, dash: false });
+    await wait(120);
+    assert.deepEqual(a.frame.match, waiting);
+    const replacement = await new Client(url).joinById(host.roomId);
+    rooms.push(replacement);
+    const c = observe(replacement);
+    await until(() => c.frame?.count === 2);
+    assert.equal(c.frame.seat, 1);
+    assert.equal(c.frame.match.session.state.fan.x, waiting.session.state.fan.x);
+  } finally {
+    await Promise.all(rooms.map((r) => r.leave()));
+    await server.gracefullyShutdown(false);
+  }
+});
+
+test('the shared director advances only after both halves of each chapter and plays the final scene', () => {
+  const m = newMatch();
+  for (const chapter of ['bridge', 'cart', 'shutter']) {
+    assert.equal(m.reel, chapter);
+    finishFilm(m);
+    const s = m.session;
+    chapterCommand(m, 'next');
+    assert.equal(m.session, s);
+    if (chapter === 'bridge') s.state.won = true;
+    if (chapter === 'cart') s.cart.seedAboard = true;
+    if (chapter === 'shutter') s.shutter.secured = true;
+    tickMatch(m, neutral, neutral, 1 / 30);
+    assert.equal(m.rideFilm, 'launch');
+    assert.equal(s.travelling, true);
+    finishFilm(m);
+    s.passage.won = true;
+    tickMatch(m, neutral, neutral, 1 / 30);
+    assert.equal(m.rideFilm, 'arrival');
+    finishFilm(m);
+    assert.equal(s.travelling, false);
+    if (chapter === 'cart') s.cart.won = true;
+    if (chapter === 'shutter') {
+      Object.assign(s.shutter.seed, { x: 5, z: -0.72 });
+      Object.assign(s.shutter.fan, { x: 5, z: 0.75 });
+      const tool = { ...neutral, action: true };
+      for (let i = 0; i < 18; i++) tickMatch(m, tool, tool, 1 / 30);
+      assert.equal(s.shutter.won, true);
+      assert.equal(m.reel, null);
+      assert.equal(s.delivery.phase, 'pickup');
+      chapterCommand(m, 'next');
+      assert.equal(m.session, s);
+      Object.assign(s.delivery.seed, { x: -3.77, z: 0.32 });
+      tickMatch(m, neutral, neutral, 1 / 30);
+      tickMatch(m, tool, neutral, 1 / 30);
+      assert.equal(s.delivery.phase, 'carry');
+      Object.assign(s.delivery.seed, { x: 2.15, z: -0.8 });
+      Object.assign(s.delivery.fan, { x: 3.96, z: -0.86 });
+      for (let i = 0; i < 35; i++) tickMatch(m, neutral, tool, 1 / 30);
+      tickMatch(m, tool, tool, 1 / 30);
+      assert.equal(s.delivery.phase, 'label');
+      Object.assign(s.delivery.fan, { x: 2.97, z: -0.75 });
+      for (let i = 0; i < 31; i++) tickMatch(m, tool, { ...tool, x: 1 }, 1 / 30);
+      assert.equal(m.reel, 'dawn');
+      // The dawn film runs out into the closing film, which holds the replay until it ends.
+      for (let i = 0; i < 60 * 30 && m.reel === 'dawn'; i++) tickMatch(m, neutral, neutral, 1 / 30);
+      assert.equal(m.reel, 'closing');
+      assert.equal(m.filmTime, 0);
+      chapterCommand(m, 'next');
+      assert.equal(m.session, s);
+      assert.equal(m.reel, 'closing');
+      finishFilm(m);
+      assert.equal(m.reel, null);
+      assert.equal(s.delivery.phase, 'received');
+    }
+    chapterCommand(m, 'next');
+  }
+  assert.deepEqual(m, newMatch());
+});
+
+test('render interpolation keeps authoritative physics intact and snaps on rescue', async () => {
+  const { renderPoses } = await import('../src/online/interpolate.ts');
+  const previous = newMatch().session,
+    next = structuredClone(previous);
+  next.state.fan.x += 0.6;
+  const blend = renderPoses(previous, next, 0.5);
+  assert.equal(blend.state.fan.x, previous.state.fan.x + 0.3);
+  assert.equal(next.state.fan.x, previous.state.fan.x + 0.6);
+  assert.deepEqual(blend.state.seed, previous.state.seed);
+  next.state.fan.rescues++;
+  assert.deepEqual(renderPoses(previous, next, 0.5).state.fan, next.state.fan);
+});
+
+test('a host can choose Nell and put her pane left for both clients', async () => {
+  const server = createServer(fileURLToPath(new URL('../src/ui/index.html', import.meta.url)));
+  await server.listen(0, '127.0.0.1');
+  const url = 'http://127.0.0.1:' + server.transport.server.address().port;
+  const rooms = [];
+  try {
+    const host = await new Client(url).create('greenhouse', { gardener: 1 });
+    rooms.push(host);
+    const a = observe(host);
+    await until(() => a.frame?.count === 1);
+    assert.deepEqual(a.frame, {
+      match: newMatch(), seat: 1, leftGardener: 1, count: 1, paused: false, actions: [false, false],
+    });
+    const guest = await new Client(url).joinById(host.roomId, { gardener: 1 });
+    rooms.push(guest);
+    const b = observe(guest);
+    await until(() => a.frame?.count === 2 && b.frame?.count === 2);
+    assert.deepEqual([a.frame.seat, b.frame.seat], [1, 0]);
+    assert.deepEqual([a.frame.leftGardener, b.frame.leftGardener], [1, 1]);
+    host.send('command', 'skip');
+    await until(() => a.frame.match.reel === null);
+    const before = a.frame.match.session.state;
+    host.send('input', { ...neutral, x: 1, dash: false });
+    await until(() => a.frame.match.session.state.fan.x > before.fan.x + 0.1);
+    assert.deepEqual(a.frame.match.session.state.seed, before.seed);
+  } finally {
+    await Promise.allSettled(rooms.map((room) => room.leave()));
+    await server.gracefullyShutdown(false);
+  }
+});

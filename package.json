@@ -1,0 +1,27 @@
+{
+  "name": "under-one-pane",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.13.1",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.mjs",
+    "test:campaign": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/campaign.test.mjs",
+    "start": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/start.ts"
+  },
+  "dependencies": {
+    "@colyseus/core": "0.18.30",
+    "@colyseus/sdk": "0.18.10",
+    "@colyseus/ws-transport": "0.18.5",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.7",
+    "@types/three": "0.180.0",
+    "esbuild": "0.25.12",
+    "simple-icons": "^16.39.0",
+    "typescript": "5.9.3"
+  }
+}

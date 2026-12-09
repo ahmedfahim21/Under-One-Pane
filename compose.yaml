@@ -1,0 +1,40 @@
+name: under-one-pane
+
+services:
+  game:
+    build:
+      context: .
+      args:
+        VERCEL_ANALYTICS_PATH: ${VERCEL_ANALYTICS_PATH:-}
+    restart: unless-stopped
+    environment:
+      TURN_KEY_ID: ${TURN_KEY_ID:-}
+      TURN_KEY_API_TOKEN: ${TURN_KEY_API_TOKEN:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:2567/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+      start_period: 5s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      game:
+        condition: service_healthy
+    environment:
+      UOP_SITE_ADDRESS: ${UOP_SITE_ADDRESS:-uop.ahmedfahim.dev}
+      VERCEL_ANALYTICS_PATH: ${VERCEL_ANALYTICS_PATH:-/__uop_analytics_disabled}
+      VERCEL_ANALYTICS_ORIGIN: ${VERCEL_ANALYTICS_ORIGIN:-disabled.invalid}
+    ports:
+      - "${UOP_HTTP_BIND:-80}:80"
+      - "${UOP_HTTPS_BIND:-443}:443"
+    volumes:
+      - ./deploy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

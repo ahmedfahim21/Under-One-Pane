@@ -1,0 +1,80 @@
+/* Use the same cover scale and crop origin as the painting at every aspect ratio. */
+.title-plate{container-type:size;--painting-focus:50%}
+.title-plate i{overflow:hidden;--motion-state:paused}
+.painting-motion{
+  position:absolute;pointer-events:none;left:var(--painting-focus);top:50%;
+  width:max(100cqw,177.6833156cqh);height:max(100cqh,56.2799043cqw);
+  transform:translate(calc(-1 * var(--painting-focus)),-50%);
+}
+body.title-screen:not(.menu-detail-open) [data-scene="palm-house"] .palm-art,
+body.title-screen:not(.menu-detail-open) [data-scene="seed-archive"] .archive-art,
+body.title-screen:not(.menu-detail-open) [data-scene="freight-at-dusk"] .freight-art,
+body.title-screen:not(.menu-detail-open) [data-scene="last-shutter"] .shutter-art{--motion-state:running}
+
+[data-scene="palm-house"] .palm-art{opacity:1}
+.palm-sway{animation:vine-in-wind var(--period) ease-in-out var(--delay) infinite}
+.runner-sway{--period:7.3s;--delay:-1.1s;--rise:1.65deg;--return:-.97deg}
+.leaf-sway{--period:5.6s;--delay:-.48s;--rise:4.4deg;--return:-2.3deg}
+.sprig-sway{--period:7.3s;--delay:-.57s;--rise:2.7deg;--return:-1.55deg}
+@keyframes vine-in-wind{
+  0%,100%{transform:rotate(0)}
+  32%{transform:rotate(var(--rise))}
+  71%{transform:rotate(var(--return))}
+}
+.palm-raindrop{animation:rain-through-lamplight var(--period) linear var(--delay) infinite}
+@keyframes rain-through-lamplight{
+  0%{opacity:0;transform:translate(5px,-16px)}
+  5%{opacity:.23}
+  11%{opacity:.91}
+  17%{opacity:.62}
+  24%,100%{opacity:0;transform:translate(-14px,46px)}
+}
+
+.moth-flight{animation:moth-hover 5.7s ease-in-out infinite}
+.moth-near{animation:wing-turn 1.56s ease-in-out infinite;--fold:.53;--tilt:-5deg}
+.moth-far{animation:wing-turn 1.56s -.045s ease-in-out infinite;--fold:.68;--tilt:4deg}
+@keyframes moth-hover{
+  0%,100%{transform:translate(0,0) rotate(-1deg)}
+  25%{transform:translate(-8px,-17px) rotate(2deg)}
+  49%{transform:translate(-18px,-12px) rotate(-3deg)}
+  78%{transform:translate(-8px,3px) rotate(1deg)}
+}
+@keyframes wing-turn{
+  0%,46%,100%{transform:scaleY(1)}
+  19%,72%{transform:skewX(var(--tilt)) scaleY(var(--fold))}
+  85%{transform:scaleY(.92)}
+}
+.steam-ribbon{animation:exhaust-drift 8.4s linear var(--delay,0s) infinite}
+@keyframes exhaust-drift{
+  0%{opacity:0;transform:translate(0,0) scale(.14,.13)}
+  9%{opacity:.56;transform:translate(-43px,8px) scale(.33,.25)}
+  30%{opacity:.64;transform:translate(-134px,21px) rotate(-5deg) scale(.8,.65)}
+  53%{opacity:.45;transform:translate(-242px,29px) rotate(3deg) scale(1.2,.91)}
+  76%{opacity:.28;transform:translate(-351px,-2px) rotate(9deg) scale(1.5,1.25)}
+  100%{opacity:0;transform:translate(-466px,-42px) rotate(12deg) scale(1.75,1.55)}
+}
+.shutter-water{color:var(--paper)}
+.rain-strike{animation:slanting-drop var(--period,3s) linear var(--delay,0s) infinite}
+.rain-splash{animation:iron-splash var(--period,3s) linear var(--delay,0s) infinite}
+.rain-bead{animation:edge-drip var(--period,4s) linear var(--delay,0s) infinite}
+@keyframes slanting-drop{
+  0%{opacity:0;transform:translate(10px,-39px)}
+  4%{opacity:.72}
+  11%{opacity:.82;transform:translate(0,0)}
+  12%,100%{opacity:0;transform:translate(0,0)}
+}
+@keyframes iron-splash{
+  0%,10.8%,29%,100%{opacity:0}
+  11%{opacity:.9;transform:scale(.2)}
+  17%{opacity:.78;transform:translateY(-1.5px) scale(1)}
+  28%{opacity:0;transform:translateY(2px) scale(1.5,.72)}
+}
+@keyframes edge-drip{
+  0%,57%,100%{opacity:0;transform:scale(.35)}
+  68%{opacity:.65;transform:scale(.9)}
+  77%{opacity:.82;transform:translate(-1px,3px) scale(.83,1.5)}
+  87%{opacity:0;transform:translate(-4px,39px) scale(.67,1.8)}
+}
+.painting-motion :is(.palm-sway,.palm-raindrop,.moth-flight,.moth-near,.moth-far,.steam-ribbon,.rain-strike,.rain-splash,.rain-bead){animation-play-state:var(--motion-state,paused)}
+@media(max-width:720px){.title-plate{--painting-focus:60%}}
+@media(prefers-reduced-motion:reduce){.painting-motion{display:none}}
