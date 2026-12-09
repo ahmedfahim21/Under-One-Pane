@@ -4,9 +4,17 @@ import { Server } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { Greenhouse } from './room.ts';
 import { openLeaderboard } from './leaderboard.ts';
+import { openDatabase } from './database.ts';
+import { browserEvents, openAnalytics, type GameEvent } from './analytics.ts';
+import { RequestError, clientAddress, rateLimit, readJson } from './http.ts';
+import { statsAuthorized, statsPage } from './stats-page.ts';
 
-export function createServer(game: string, database: string) {
-  const board = openLeaderboard(database);
+export function createServer(game: string, database: string, statsPassword = process.env.STATS_PASSWORD || '') {
+  const db = openDatabase(database);
+  const board = openLeaderboard(db);
+  const analytics = openAnalytics(db);
+  const beaconLimit = rateLimit(60, 60_000);
+  const statsAttempts = rateLimit(10, 15 * 60_000);
   const server = new Server({
     transport: new WebSocketTransport({ maxPayload: 8192 }),
     greet: false,
@@ -29,15 +37,48 @@ export function createServer(game: string, database: string) {
         const phone = isPhone(req.get('User-Agent') || '', req.get('Sec-CH-UA-Mobile') === '?1');
         res.sendFile(phone ? join(dirname(game), 'handoff.html') : game);
       });
+      app.post('/api/visit', async (req, res) => {
+        try {
+          if (!beaconLimit(clientAddress(req))) throw new RequestError(429, 'Too many requests.');
+          const body = (await readJson(req)) as Record<string, unknown> | null;
+          const text = (value: unknown) => (typeof value === 'string' ? value.slice(0, 300) : undefined);
+          if (body?.page !== 'game' && body?.page !== 'phone') throw new RequestError(400, 'Unknown page.');
+          analytics.visit(body.page, clientAddress(req), req.get('User-Agent') || '', {
+            referrer: text(body.referrer), campaign: text(body.campaign), timeZone: text(body.timeZone), host: req.get('Host'),
+          });
+          res.status(204).end();
+        } catch (error) {
+          if (!(error instanceof RequestError)) throw error;
+          res.status(error.status).json({ error: error.message });
+        }
+      });
+      app.post('/api/events/:name', (req, res) => {
+        if (!browserEvents.has(req.params.name)) return res.status(404).json({ error: 'Unknown event.' });
+        if (!beaconLimit(clientAddress(req))) return res.status(429).json({ error: 'Too many requests.' });
+        analytics.event(req.params.name as GameEvent);
+        res.status(204).end();
+      });
+      app.get('/stats', (req, res) => {
+        if (!statsPassword) return res.status(404).send('Not found');
+        res.set('Cache-Control', 'no-store');
+        if (!statsAuthorized(req.get('Authorization'), statsPassword)) {
+          // Each unauthorized request counts, so guessing is limited to ten tries per quarter hour.
+          if (!statsAttempts(clientAddress(req))) return res.status(429).send('Too many attempts. Try again later.');
+          return res.status(401).set('WWW-Authenticate', 'Basic realm="Under One Pane stats", charset="UTF-8"').send('Sign in to see stats.');
+        }
+        const span = Math.min(Math.max(Number(req.query.days) || 30, 1), 365);
+        res.type('html').send(statsPage(analytics.report(span), span));
+      });
       app.get('/api/leaderboard', (_req, res) => res.set('Cache-Control', 'no-store').json({ standings: board.top() }));
       app.get('/health', (_req, res) => res.json({ status: 'ok' }));
     },
   });
   class HostedGreenhouse extends Greenhouse {
     protected leaderboard = board;
+    protected analytics = analytics;
   }
   server.define('greenhouse', HostedGreenhouse);
   server.define('garden-quick', HostedGreenhouse);
-  server.onShutdown(() => board.close());
+  server.onShutdown(() => db.close());
   return server;
 }

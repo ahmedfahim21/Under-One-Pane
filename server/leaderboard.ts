@@ -1,11 +1,7 @@
-import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
 import type { Standing } from '../src/online/protocol.ts';
 
-export function openLeaderboard(path: string) {
-  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
-  const db = new DatabaseSync(path);
+export function openLeaderboard(db: DatabaseSync) {
   db.exec(`CREATE TABLE IF NOT EXISTS finishes (
     runId TEXT PRIMARY KEY, team TEXT NOT NULL, timeMs INTEGER NOT NULL CHECK (timeMs > 0)
   );
@@ -22,6 +18,5 @@ export function openLeaderboard(path: string) {
       if (!row) throw new Error('Could not read the recorded team finish');
       return { ...row } as Standing;
     },
-    close: () => db.close(),
   };
 }

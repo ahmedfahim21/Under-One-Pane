@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@colyseus/sdk';
 import { matchMaker } from '@colyseus/core';
 import { openLeaderboard } from '../server/leaderboard.ts';
+import { openDatabase } from '../server/database.ts';
 import { createServer } from '../server/game.ts';
 import { finishTime } from '../src/ui/standings.ts';
 import { landing } from '../src/campaign/shutter/delivery.ts';
@@ -17,22 +18,24 @@ test('finishes persist, tie across teams, and count each run just once', async t
   const dir = await mkdtemp(join(tmpdir(), 'pane-board-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const db = join(dir, 'scores.sqlite');
-  const board = openLeaderboard(db);
+  const database = openDatabase(db);
+  const board = openLeaderboard(database);
   try {
     assert.deepEqual(board.top(), []);
     for (let i = 0; i < 13; i++) board.finish(String(i), 'Team ' + i, 300 + i * 30);
     const first = { team: 'Team 0', timeMs: 10000, place: 1 };
     assert.deepEqual(board.finish('0', 'Changed', 1), first);
     assert.deepEqual(board.finish('extra', 'Tied', 300), { ...first, team: 'Tied' });
-  } finally { board.close(); }
-  const restored = openLeaderboard(db);
+  } finally { database.close(); }
+  const reopened = openDatabase(db);
+  const restored = openLeaderboard(reopened);
   try {
     assert.deepEqual(restored.top(), [
       { place: 1, team: 'Team 0', timeMs: 10000 }, { place: 1, team: 'Tied', timeMs: 10000 },
       ...Array.from({ length: 8 }, (_, i) => ({ place: i + 3, team: 'Team ' + (i + 1), timeMs: 11000 + i * 1000 })),
     ]);
     assert.equal(finishTime(3691521), '61:31.5');
-  } finally { restored.close(); }
+  } finally { reopened.close(); }
 });
 
 test('the final shared action records one server-timed result for both clients and the public board', async () => {

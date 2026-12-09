@@ -1,5 +1,6 @@
 import { isPhone } from '../ui/phone.ts';
 import { showHandoff } from '../ui/handoff.ts';
+import { reportVisit } from '../ui/visit.ts';
 declare const PHONE_PAGE: string;
 const hints = navigator as Navigator & { userAgentData?: { mobile: boolean } };
 if (isPhone(navigator.userAgent, hints.userAgentData?.mobile)) {
@@ -9,5 +10,6 @@ if (isPhone(navigator.userAgent, hints.userAgentData?.mobile)) {
   document.documentElement.replaceChildren(page.head, page.body);
   showHandoff();
 } else {
+  reportVisit('game');
   void import('./game.ts');
 }

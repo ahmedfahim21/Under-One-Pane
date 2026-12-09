@@ -1,7 +1,9 @@
 import { invitationLink, shareControls } from './share-link.ts';
 import { get } from './elements.ts';
+import { reportVisit } from './visit.ts';
 
 export function showHandoff() {
+  reportVisit('phone');
   const room = new URL(location.href).searchParams.get('room');
   const field = get<HTMLInputElement>('handoff-link');
   field.value = invitationLink(location.href, room);

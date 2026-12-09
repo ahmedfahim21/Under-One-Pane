@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { openLeaderboard } from './leaderboard.ts';
+import type { Analytics } from './analytics.ts';
 import type { Standing } from '../src/online/protocol.ts';
 import { roomVoice } from './voice.ts';
 import { Room, ServerError, type Client } from '@colyseus/core';
@@ -20,6 +21,7 @@ const makeSeat = () => ({
 });
 export abstract class Greenhouse extends Room {
   protected abstract leaderboard: ReturnType<typeof openLeaderboard>;
+  protected abstract analytics: Analytics;
   private runId = randomUUID();
   private runTicks = 0;
   private team = '';
@@ -33,12 +35,14 @@ export abstract class Greenhouse extends Room {
   private readyToPlay = new Set<string>();
   private tick = 0;
   private voice = roomVoice();
+  private counted = false;
   onCreate(options?: { gardener?: unknown; team?: unknown }) {
     const name = typeof options?.team === 'string' ? options.team.trim().replace(/\s+/g, ' ') : '';
     if (name.length > 24 || /[\p{Cc}\p{Cf}]/u.test(name)) throw new ServerError(400, 'Choose a team name of up to 24 visible characters.');
     this.team = name || 'Gardeners ' + this.runId.slice(0, 6).toUpperCase();
     this.leftGardener = options?.gardener === 1 ? 1 : 0;
     this.setPrivate(this.roomName !== 'garden-quick');
+    this.analytics.event(this.roomName === 'garden-quick' ? 'room-quick' : 'room-private');
     this.onMessage('ready', (client) => {
       this.readyToPlay.add(client.sessionId);
       this.publish();
@@ -48,11 +52,17 @@ export abstract class Greenhouse extends Room {
           this.readyToPlay.size !== 2 || !this.readyToPlay.has(client.sessionId)) return;
       if (choice) this.confirmed.add(client.sessionId);
       else this.confirmed.delete(client.sessionId);
+      if (this.confirmed.size === 2 && !this.counted) {
+        this.counted = true;
+        this.analytics.event('online-start');
+      }
       if (this.confirmed.size === 2 && this.roomName === 'garden-quick') this.setPrivate(true);
       this.publish();
     });
     this.onMessage('voice-join', client => {
-      if (this.readyToPlay.size === 2 && this.readyToPlay.has(client.sessionId)) void this.voice.join(client);
+      if (this.readyToPlay.size !== 2 || !this.readyToPlay.has(client.sessionId)) return;
+      this.analytics.event('voice-join');
+      void this.voice.join(client);
     });
     this.onMessage('voice-leave', client => this.voice.leave(client));
     this.onMessage('voice-signal', (client, raw: unknown) => this.voice.signal(client, raw));
@@ -118,6 +128,7 @@ export abstract class Greenhouse extends Room {
         tickMatch(this.match, inputs[0], inputs[1], dt);
         if (!this.finish && s.chapter === 'shutter' && s.delivery.phase === 'received') {
           this.finish = this.leaderboard.finish(this.runId, this.team, this.runTicks);
+          this.analytics.event('online-finish');
         }
         if (++this.tick % 2 === 0) this.publish();
       }
@@ -156,6 +167,7 @@ export abstract class Greenhouse extends Room {
     if (seat.id) throw new Error('Both gardeners are here.');
     seat.id = client.sessionId;
     seat.lastCallout = -Infinity;
+    this.analytics.event('room-join');
   }
   onDrop(client: Client) {
     for (const peer of this.clients) this.voice.leave(peer);

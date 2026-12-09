@@ -4,12 +4,11 @@ services:
   game:
     build:
       context: .
-      args:
-        VERCEL_ANALYTICS_PATH: ${VERCEL_ANALYTICS_PATH:-}
     restart: unless-stopped
     environment:
       TURN_KEY_ID: ${TURN_KEY_ID:-}
       TURN_KEY_API_TOKEN: ${TURN_KEY_API_TOKEN:-}
+      STATS_PASSWORD: ${STATS_PASSWORD:-}
     volumes:
       - leaderboard:/app/data
     healthcheck:
@@ -27,8 +26,6 @@ services:
         condition: service_healthy
     environment:
       UOP_SITE_ADDRESS: ${UOP_SITE_ADDRESS:-coop.ahmedfahim.dev}
-      VERCEL_ANALYTICS_PATH: ${VERCEL_ANALYTICS_PATH:-/__uop_analytics_disabled}
-      VERCEL_ANALYTICS_ORIGIN: ${VERCEL_ANALYTICS_ORIGIN:-disabled.invalid}
     ports:
       - "${UOP_HTTP_BIND:-80}:80"
       - "${UOP_HTTPS_BIND:-443}:443"
