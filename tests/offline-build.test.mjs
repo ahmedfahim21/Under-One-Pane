@@ -22,7 +22,17 @@ test('the build ships the GLBs, surfaces and sound bank in one hashed pack besid
     const slots = async (name) => (await readFile(join(directory, name), 'utf8')).split('<!-- SHARE -->').length - 1;
     assert.deepEqual([await slots('stormglass.html'), await slots('handoff.html'), await slots('privacy.html'), await slots('consent.html')], [1, 1, 0, 0]);
     assert.ok(html.indexOf('<!-- SHARE -->') < html.indexOf('<style'), 'link previews read only the start of the page');
-    assert.deepEqual(await readFile(join(directory, 'share-card.jpg')), await readFile(new URL('../assets/brand/share-card.jpg', import.meta.url)));
+    for (const name of ['share-card.jpg', 'apple-touch-icon.png'])
+      assert.deepEqual(await readFile(join(directory, name)), await readFile(new URL('../assets/brand/' + name, import.meta.url)));
+    // Every page names its colours and home-screen icon; the notice pages describe themselves.
+    for (const name of ['stormglass.html', 'handoff.html', 'privacy.html', 'consent.html']) {
+      const page = await readFile(join(directory, name), 'utf8');
+      const head = page.slice(0, page.indexOf('<style'));
+      assert.match(head, /<meta name="theme-color" content="#0a1218">/, name);
+      assert.match(head, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png">/, name);
+    }
+    assert.match(await readFile(join(directory, 'privacy.html'), 'utf8'), /<meta name="description" content="What Under One Pane stores on your device/);
+    assert.match(await readFile(join(directory, 'consent.html'), 'utf8'), /<meta name="description" content="How optional voice chat works/);
     assert.match(html, /id="find-partner"[^>]*hidden/);
     // Player controls are drawn from the live layouts, not a fixed table.
     const controls = html.slice(html.indexOf('id="page-controls"'), html.indexOf('</section>', html.indexOf('id="page-controls"')));

@@ -43,6 +43,8 @@ pnpm start
 
 Open [localhost:2567](http://localhost:2567). A second device on the same network can join using the host’s LAN address and port 2567. Use localhost in two browser windows to test voice on one computer.
 
+The link preview card (`assets/brand/share-card.jpg`) and home-screen icon are drawn from the game's painting and title lettering. After changing either, run `pnpm share-card` on a Mac with Google Chrome to redraw them.
+
 ## What's inside
 
 | Location | What it does |

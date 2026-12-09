@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { copyFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Client } from '@colyseus/sdk';
 import { createServer } from '../server/game.ts';
 import { newMatch, tickMatch, finishFilm, chapterCommand } from '../src/campaign/match.ts';
@@ -22,7 +25,11 @@ async function until(condition) {
 }
 
 test('two real WebSocket clients share one campaign, with assigned seats, a two-player limit and replacement', async () => {
-  const fixture = fileURLToPath(new URL('../src/ui/index.html', import.meta.url));
+  // The page is served beside its share card, as in a build.
+  const dir = await mkdtemp(join(tmpdir(), 'pane-online-'));
+  const fixture = join(dir, 'index.html');
+  await copyFile(fileURLToPath(new URL('../src/ui/index.html', import.meta.url)), fixture);
+  await writeFile(join(dir, 'share-card.jpg'), 'card');
   const server = createServer(fixture, ':memory:');
   await server.listen(0, '127.0.0.1');
   const url = 'http://127.0.0.1:' + server.transport.server.address().port;
@@ -137,6 +144,7 @@ test('two real WebSocket clients share one campaign, with assigned seats, a two-
   } finally {
     await Promise.all(rooms.map((r) => r.leave()));
     await server.gracefullyShutdown(false);
+    await rm(dir, { recursive: true });
   }
 });
 

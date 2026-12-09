@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.mjs",
     "test:campaign": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/campaign.test.mjs",
+    "share-card": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/share-card.mjs",
     "start": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/start.ts"
   },
   "dependencies": {
