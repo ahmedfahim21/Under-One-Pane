@@ -21,21 +21,15 @@ The story begins at the Rooftop Conservatory, the greenhouse Ivo and Nell tend a
 ## Play it
 
 - Local split screen. Select Play locally, then choose who plays Ivo and Nell. Share one keyboard or assign a controller to either screen. The diagrams highlight the bindings for each player.
-- Online co-op. Choose Invite a friend to pick your gardener and send a private link, or Find a partner to pair with another waiting player. A friend can also enter the room code. Check your input, then both select Ready to play. If either player disconnects, the game holds and both confirm before continuing.
+- Online co-op. Pick your gardener and start a room, then send the link or the short room code (like `KXP-M4Q`). Your friend opens the link or enters the code under Join a friend. Check your input, then both select Ready to play. If either player disconnects, the game holds and both confirm before continuing.
 
 During play, use Signal partner to send Ready here, Wait for me or Try again. Voice is optional. Each player chooses Join voice and confirms before the game requests their microphone. Mute or leave voice at any time. Voice works on HTTPS or localhost. Read Privacy and Voice consent under Options, or visit `/privacy` and `/consent` on the server.
 
 On a phone, send or copy the invitation to a laptop or desktop with a keyboard or controller. Opening an invite on a phone keeps the seat available.
 
-A saved local game offers Continue from checkpoint and Restart game. Pause during play to restart the current chapter. Online pairs can enter a public team name when creating a room. Deliver the beans to record a campaign time on the shared leaderboard under Options. Films, pauses, and time spent waiting for a partner are excluded.
+A saved local game offers Continue from checkpoint and Restart game. Pause during play to restart the current chapter. Teams can enter a public name. Each chapter and the full campaign are timed, with separate online and local boards under Options → Leaderboard. Films, pauses, and time spent waiting for a partner are excluded.
 
-| Default input | Move | Tool | Jump | Dash |
-| --- | --- | --- | --- | --- |
-| Left keyboard | WASD | F | G | Left Shift |
-| Right keyboard | Arrow keys | K | L | Right Shift |
-| Gamepad | Left stick | Right trigger or X | A | B |
-
-Drag inside your view to look around, or use the right stick on a gamepad. Press P or Start to pause. The in-game Controls page covers camera keys and the controls for each machine.
+Options → Player controls shows each player's keys and buttons.
 
 ## Run it locally
 
