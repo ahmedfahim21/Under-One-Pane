@@ -26,7 +26,7 @@ services:
       game:
         condition: service_healthy
     environment:
-      UOP_SITE_ADDRESS: ${UOP_SITE_ADDRESS:-uop.ahmedfahim.dev}
+      UOP_SITE_ADDRESS: ${UOP_SITE_ADDRESS:-coop.ahmedfahim.dev}
       VERCEL_ANALYTICS_PATH: ${VERCEL_ANALYTICS_PATH:-/__uop_analytics_disabled}
       VERCEL_ANALYTICS_ORIGIN: ${VERCEL_ANALYTICS_ORIGIN:-disabled.invalid}
     ports:

@@ -7,7 +7,7 @@ if [[ ${1:-} == --help ]]; then
   printf '%s\n' 'Run on the EC2 instance from a complete project checkout.' \
     'Usage: bash scripts/deploy-aws.sh [--local]' \
     'Use --local for a separate, loopback-only Docker stack at http://localhost:18080.' \
-    'Optional environment: UOP_DOMAIN (defaults to uop.ahmedfahim.dev).' \
+    'Optional environment: UOP_DOMAIN (defaults to coop.ahmedfahim.dev).' \
     'To enable analytics, set VERCEL_ANALYTICS_ORIGIN (your-project.vercel.app or .vercel.sh)' \
     'and VERCEL_ANALYTICS_PATH (the path before /script.js in the Vercel dashboard).'
   exit 0
@@ -22,7 +22,7 @@ if (( $# )); then
   exit 2
 fi
 
-export UOP_DOMAIN=${UOP_DOMAIN:-uop.ahmedfahim.dev}
+export UOP_DOMAIN=${UOP_DOMAIN:-coop.ahmedfahim.dev}
 analytics_origin=${VERCEL_ANALYTICS_ORIGIN:-}
 analytics_path=${VERCEL_ANALYTICS_PATH:-}
 if [[ ! $UOP_DOMAIN =~ ^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?\.[a-zA-Z]{2,}$ ]]; then

@@ -1,4 +1,4 @@
-{$UOP_SITE_ADDRESS:uop.ahmedfahim.dev} {
+{$UOP_SITE_ADDRESS:coop.ahmedfahim.dev} {
 	encode zstd gzip
 
 	@analytics {
