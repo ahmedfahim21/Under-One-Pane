@@ -1,5 +1,5 @@
 import { neighborhood } from '../src/render/neighborhood.ts';
-import { renderPixelRatio } from '../src/render/surfaces.ts';
+import { renderPixelRatio } from '../src/render/quality.ts';
 import * as T from 'three';
 import { roofKit } from '../src/render/roof-kit.ts';
 import { windingHouse } from '../src/render/freight-machines.ts';

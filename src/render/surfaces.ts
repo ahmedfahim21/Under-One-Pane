@@ -2,10 +2,6 @@ import * as T from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { withAssetUrl } from '../assets/game-assets.ts';
 
-// Both split-screen views share a drawing buffer. Match the display up to a 4K pixel budget.
-export function renderPixelRatio(width: number, height: number, displayRatio: number) {
-  return Math.min(displayRatio, Math.sqrt((3840 * 2160) / (width * height)));
-}
 
 type Surface = 'wood' | 'brick' | 'iron' | 'soil' | 'roof-slate' | 'landing-slate' | 'worn-steel' | 'rail-ballast' | 'nursery-loam';
 export async function loadSurfaces() {

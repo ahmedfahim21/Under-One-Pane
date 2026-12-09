@@ -32,7 +32,7 @@ import { reportEvent } from '../ui/visit.ts';
 import { filmDuration, followingReel, reels } from '../campaign/films.ts';
 import { creditRoll } from '../ui/credits.ts';
 import { placeLogos } from '../ui/logos.ts';
-import { renderPixelRatio } from '../render/surfaces.ts';
+import { graphicsLevel, renderPixelRatio, resolutionGovernor, type Graphics } from '../render/quality.ts';
 import { scene, sunlight } from '../render/scenery.ts';
 import { campaignHud } from '../ui/hud.ts';
 
@@ -82,10 +82,16 @@ const { clearControls, layouts, inputDisplay, views, controls, setCameraMode, re
   () => ready && !frontMenu && !document.hidden && !get<HTMLDialogElement>('voice-consent').open,
 );
 const updateTitleArt = titleGallery();
+let graphics: Graphics = 'auto';
+let applyGraphics: (() => void) | undefined;
 const pages = menuPages(
   savedPreferences(),
   (p) => {
     feedback.setPreferences(p);
+    if (graphics !== p.graphics) {
+      graphics = p.graphics;
+      applyGraphics?.();
+    }
     for (const view of views) Object.assign(view, { sensitivity: p.sensitivity / 100 });
   },
   () => feedback.stopPreview(),
@@ -577,7 +583,7 @@ async function start() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   sunlight.castShadow = true;
-  sunlight.shadow.mapSize.set(2048, 2048);
+  sunlight.shadow.mapSize.setScalar(graphicsLevel(graphics).shadow);
   Object.assign(sunlight.shadow.camera, { left: -10, right: 10, top: 7, bottom: -7, near: 0.3, far: 34 });
   sunlight.shadow.camera.updateProjectionMatrix();
   sunlight.shadow.normalBias = 0.018;
@@ -621,12 +627,24 @@ async function start() {
   const cameraCenters = [-4.1, -3.9];
   let width = 0,
     height = 0;
+  const governor = resolutionGovernor();
   function resizeView() {
     width = Math.max(2, get('view').clientWidth);
     height = Math.max(2, get('view').clientHeight);
-    const ratio = renderPixelRatio(width, height, window.devicePixelRatio);
+    const ratio = renderPixelRatio(width, height, window.devicePixelRatio, graphicsLevel(graphics).pixels, graphics === 'auto' ? governor.scale : 1);
     renderer.setDrawingBufferSize(width, height, ratio);
   }
+  applyGraphics = () => {
+    const size = graphicsLevel(graphics).shadow;
+    if (sunlight.shadow.mapSize.x !== size) {
+      // The shadow map is rebuilt at the new size on the next frame.
+      sunlight.shadow.map?.dispose();
+      sunlight.shadow.map = null;
+      sunlight.shadow.mapSize.setScalar(size);
+    }
+    governor.reset();
+    resizeView();
+  };
   new ResizeObserver(resizeView).observe(stage);
   window.addEventListener('resize', resizeView);
   const gl = renderer.domElement;
@@ -672,6 +690,8 @@ async function start() {
   const openingLocation = get('opening-location');
   renderer.setAnimationLoop((ms) => {
     const dt = Math.max(0, Math.min(0.05, (ms - previous) / 1000));
+    // Auto quality judges only frames of play, where both views render.
+    if (graphics === 'auto' && !frontMenu && !document.hidden && governor.frame(ms - previous)) resizeView();
     previous = ms;
     const seconds = ms / 1000;
     const slots = Array.from(navigator.getGamepads?.() ?? []);

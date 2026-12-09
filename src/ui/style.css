@@ -195,6 +195,7 @@ body.in-menu:not(.title-screen) .front-menu{background:linear-gradient(90deg,col
 /* Settings */
 #page-settings fieldset{border:0;border-top:var(--rule) solid var(--line);padding:var(--space-2) 0 var(--space-3);margin:var(--space-4) 0 0}
 #page-settings legend,#page-credits dt{padding-right:var(--space-3);color:var(--brass);font-size:var(--text-xs);letter-spacing:var(--track-caps);text-transform:uppercase}
+.setting-note{margin:var(--space-2) 0 0;font-size:var(--text-sm);color:var(--muted);max-width:36ch}
 .setting{display:grid;grid-template-columns:minmax(8rem,1fr) 3rem minmax(6.5rem,1.03fr);align-items:center;gap:var(--space-2);min-height:2rem;font-size:var(--text-md)}
 .setting output{font-variant-numeric:tabular-nums;color:var(--muted)}
 .setting input{width:100%;accent-color:var(--brass)}

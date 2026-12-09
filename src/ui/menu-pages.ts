@@ -25,6 +25,9 @@ export function menuPages(p: Preferences, change: (p: Preferences) => void, stop
     }
     document.body.classList.toggle('no-captions', !p.captions);
     document.body.classList.toggle('large-captions', p.largeText);
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-graphics]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.graphics === p.graphics));
+    }
     change(p);
   }
   function save() {
@@ -37,6 +40,12 @@ export function menuPages(p: Preferences, change: (p: Preferences) => void, stop
       get('settings-status').textContent =
         'Settings apply for this session. This browser could not save them.';
     }
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-graphics]')) {
+    button.addEventListener('click', () => {
+      p.graphics = button.dataset.graphics as Preferences['graphics'];
+      save();
+    });
   }
   for (const k of keys) {
     const el = get<HTMLInputElement>('opt-' + k);
