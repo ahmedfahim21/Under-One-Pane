@@ -1,6 +1,7 @@
 import { dirname, join } from 'node:path';
 import { isPhone } from '../src/ui/phone.ts';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { Server, matchMaker } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { Greenhouse } from './room.ts';
@@ -34,6 +35,13 @@ export function createServer(game: string, database: string, statsPassword = pro
     }
     return found;
   };
+  // The card's content hash versions its URL. A build without the card fails the page loudly.
+  let card: Promise<string> | undefined;
+  const cardVersion = () => {
+    card ??= readFile(join(dirname(game), 'share-card.jpg')).then((bytes) => createHash('sha256').update(bytes).digest('hex').slice(0, 10));
+    card.catch(() => (card = undefined));
+    return card;
+  };
   const invitation = (roomId: string): Invitation | null => {
     if (!/^[\w-]{1,40}$/.test(roomId)) return null;
     const room = matchMaker.getLocalRoomById(roomId);
@@ -57,6 +65,7 @@ export function createServer(game: string, database: string, statsPassword = pro
         app.get('/' + page, (_req, res) => res.sendFile(join(dirname(game), page + '.html')));
       }
       app.get('/share-card.jpg', (_req, res) => res.sendFile(join(dirname(game), 'share-card.jpg'), { maxAge: '1d' }));
+      app.get('/apple-touch-icon.png', (_req, res) => res.sendFile(join(dirname(game), 'apple-touch-icon.png'), { maxAge: '7d' }));
       // Both entry pages carry a share slot, filled per request so a pasted invitation names its open seat.
       app.get('/', async (req, res) => {
         res.vary('User-Agent').vary('Sec-CH-UA-Mobile');
@@ -64,7 +73,7 @@ export function createServer(game: string, database: string, statsPassword = pro
         const [before, after] = await page(phone ? join(dirname(game), 'handoff.html') : game);
         const room = typeof req.query.room === 'string' ? req.query.room : null;
         const origin = (req.get('X-Forwarded-Proto') ?? req.protocol) + '://' + req.get('Host');
-        const tags = after === undefined ? '' : shareTags(origin, room, room ? invitation(room) : null);
+        const tags = after === undefined ? '' : shareTags(origin, room, room ? invitation(room) : null, await cardVersion());
         res.type('html').set('Cache-Control', 'no-cache').send(before + tags + (after ?? ''));
       });
       app.get('/api/rooms/:id', (req, res) => {

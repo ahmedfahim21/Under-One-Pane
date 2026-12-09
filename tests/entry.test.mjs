@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -100,6 +101,7 @@ test('entry pages fill their share slot, so a pasted invitation names the team a
   const dir = await mkdtemp(join(tmpdir(), 'pane-share-'));
   await writeFile(join(dir, 'stormglass.html'), '<head><title>game</title><!-- SHARE --></head><body>game</body>');
   await writeFile(join(dir, 'handoff.html'), '<head><title>phone</title><!-- SHARE --></head><body>phone</body>');
+  await writeFile(join(dir, 'share-card.jpg'), 'card');
   const server = createServer(join(dir, 'stormglass.html'), ':memory:');
   await server.listen(0, '127.0.0.1');
   const base = 'http://127.0.0.1:' + server.transport.server.address().port;
@@ -109,11 +111,22 @@ test('entry pages fill their share slot, so a pasted invitation names the team a
     // Behind Caddy the request keeps its public host and reports the original protocol.
     const plain = await (await fetch(base + '/', { headers: { 'X-Forwarded-Proto': 'https' } })).text();
     const secure = base.replace('http:', 'https:');
-    assert.ok(plain.startsWith('<head><title>game</title><meta ') && plain.endsWith('</head><body>game</body>'));
-    assert.equal(meta(plain, 'og:title'), 'Under One Pane');
-    assert.equal(meta(plain, 'og:url'), secure + '/');
-    assert.equal(meta(plain, 'og:image'), secure + '/share-card.jpg');
-    assert.equal(meta(plain, 'twitter:card'), 'summary_large_image');
+    assert.ok(plain.startsWith('<head><title>game</title><link rel="canonical" href="' + secure + '/">') && plain.endsWith('</head><body>game</body>'));
+    const card = secure + '/share-card.jpg?v=' + createHash('sha256').update('card').digest('hex').slice(0, 10);
+    const description = 'A two-player co-op adventure across stormy rooftops. Get the last seeds on the block home before the storm. Free in your browser, online or split screen.';
+    const alt = 'Under One Pane: two gardeners carry a crate of seeds past a lit palm house in the rain';
+    assert.deepEqual(Object.fromEntries([...plain.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]*)">/g)].map((m) => [m[1], m[2]])), {
+      description,
+      'og:type': 'website', 'og:site_name': 'Under One Pane', 'og:locale': 'en_US',
+      'og:title': 'Under One Pane: a two-player co-op adventure', 'og:description': description,
+      'og:url': secure + '/', 'og:image': card, 'og:image:type': 'image/jpeg',
+      'og:image:width': '1200', 'og:image:height': '630', 'og:image:alt': alt,
+      'twitter:card': 'summary_large_image', 'twitter:title': 'Under One Pane: a two-player co-op adventure',
+      'twitter:description': description, 'twitter:image': card, 'twitter:image:alt': alt,
+    });
+    const game = JSON.parse(plain.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+    assert.deepEqual([game['@type'], game.name, game.url, game.image, game.numberOfPlayers.value, game.isAccessibleForFree, game.offers.price],
+      ['VideoGame', 'Under One Pane', secure + '/', secure + '/share-card.jpg', 2, true, 0]);
 
     const host = await new Client(base).create('greenhouse', { gardener: 1, team: 'Tom & "Jo" <3' });
     rooms.push(host);
@@ -122,8 +135,13 @@ test('entry pages fill their share slot, so a pasted invitation names the team a
     assert.deepEqual(await lookup(host.roomId), [200, { team: 'Tom & "Jo" <3', open: 0 }]);
     const invited = await (await fetch(base + '/?room=' + host.roomId)).text();
     assert.equal(meta(invited, 'og:title'), 'Tom &#38; &#34;Jo&#34; &#60;3 saved you a seat');
-    assert.match(meta(invited, 'og:description'), /^Play Ivo, the seed launcher, in Under One Pane/);
+    assert.equal(meta(invited, 'og:description'), 'Join your friend in Under One Pane, a two-player co-op adventure across the rooftops. Opens in your browser, nothing to install.');
     assert.equal(meta(invited, 'og:url'), base + '/?room=' + host.roomId);
+    assert.equal(meta(invited, 'twitter:title'), meta(invited, 'og:title'));
+    assert.match(invited, /<link rel="canonical" href="http:\/\/127\.0\.0\.1:\d+\/">/, 'an invitation is not its own page to index');
+    // Previews name neither the characters nor, in structured data, the team.
+    assert.doesNotMatch(invited.slice(0, invited.indexOf('</head>')), /Ivo|Nell/);
+    assert.doesNotMatch(invited.match(/<script type="application\/ld\+json">.*?<\/script>/)[0], /Jo/);
     const phone = await (await fetch(base + '/?room=' + host.roomId, { headers: { 'User-Agent': 'iPhone' } })).text();
     assert.ok(phone.includes('<body>phone</body>'));
     assert.equal(meta(phone, 'og:title'), meta(invited, 'og:title'));
@@ -136,7 +154,7 @@ test('entry pages fill their share slot, so a pasted invitation names the team a
     rooms.push(await new Client(base).joinById(host.roomId));
     assert.deepEqual(await lookup(host.roomId), [200, { team: 'Tom & "Jo" <3', open: null }], 'a full room offers no seat');
     const full = await (await fetch(base + '/?room=' + host.roomId)).text();
-    assert.equal(meta(full, 'og:title'), 'Under One Pane');
+    assert.equal(meta(full, 'og:title'), 'Under One Pane: a two-player co-op adventure');
     assert.equal(meta(full, 'og:url'), base + '/');
     assert.deepEqual(await lookup('ZZZ-ZZZ'), [404, { error: 'That room has closed.' }]);
     assert.deepEqual(await lookup('..%2F..%2Fetc'), [404, { error: 'That room has closed.' }]);
@@ -155,6 +173,7 @@ test('only the notice pages carry notice links, and the phone handoff carries no
   const slotted = '<!-- SHARE -->' + template;
   assert.equal(fillVisitorPage(slotted, 'mark.svg', { title: 'Play on a computer', body: '', share: true }).indexOf('<!-- SHARE -->'), 0, 'the handoff keeps its share slot');
   assert.ok(!fillVisitorPage(slotted, 'mark.svg', { title: 'Privacy', body: '', links: true }).includes('<!-- SHARE -->'), 'notice pages drop it');
+  assert.equal(fillVisitorPage(slotted, 'mark.svg', { title: 'Privacy', body: '', description: 'Data & "you"' }).indexOf('<meta name="description" content="Data &#38; &#34;you&#34;">'), 0);
   const notice = fillVisitorPage(template, 'mark.svg', { title: 'Privacy', body: '<h1>Privacy</h1>', links: true });
   assert.equal(notice, '<title>Privacy</title><img src="mark.svg"><h1>Privacy</h1><nav id="page-links"><a href="/privacy">Privacy</a><a href="/consent">Voice consent</a></nav>');
 });
