@@ -7,7 +7,7 @@ import { neutral } from '../src/core/player.ts';
 import { applyDash, newDash } from '../src/core/dash.ts';
 import { controlMode } from '../src/campaign/session.ts';
 import { newMatch, tickMatch, chapterCommand, finishFilm } from '../src/campaign/match.ts';
-import { validIntent, type Intent, type Seat } from '../src/online/protocol.ts';
+import { callouts, validIntent, type Intent, type Seat } from '../src/online/protocol.ts';
 
 const idle = () => ({ ...neutral, dash: false });
 const makeSeat = () => ({
@@ -15,6 +15,7 @@ const makeSeat = () => ({
   input: idle() as Intent,
   dash: newDash(),
   lastInput: 0,
+  lastCallout: -Infinity,
   pressed: { jump: false, action: false, dash: false },
 });
 export abstract class Greenhouse extends Room {
@@ -28,6 +29,7 @@ export abstract class Greenhouse extends Room {
   private match = newMatch();
   private leftGardener: Seat = 0;
   private paused = false;
+  private confirmed = new Set<string>();
   private readyToPlay = new Set<string>();
   private tick = 0;
   private voice = roomVoice();
@@ -36,16 +38,33 @@ export abstract class Greenhouse extends Room {
     if (name.length > 24 || /[\p{Cc}\p{Cf}]/u.test(name)) throw new ServerError(400, 'Choose a team name of up to 24 visible characters.');
     this.team = name || 'Gardeners ' + this.runId.slice(0, 6).toUpperCase();
     this.leftGardener = options?.gardener === 1 ? 1 : 0;
-    this.setPrivate(true);
+    this.setPrivate(this.roomName !== 'garden-quick');
     this.onMessage('ready', (client) => {
       this.readyToPlay.add(client.sessionId);
       this.publish();
     });
+    this.onMessage('lobby-ready', (client, choice: unknown) => {
+      if (typeof choice !== 'boolean' || this.confirmed.size === 2 ||
+          this.readyToPlay.size !== 2 || !this.readyToPlay.has(client.sessionId)) return;
+      if (choice) this.confirmed.add(client.sessionId);
+      else this.confirmed.delete(client.sessionId);
+      if (this.confirmed.size === 2 && this.roomName === 'garden-quick') this.setPrivate(true);
+      this.publish();
+    });
     this.onMessage('voice-join', client => {
-      if (this.readyToPlay.has(client.sessionId)) void this.voice.join(client);
+      if (this.readyToPlay.size === 2 && this.readyToPlay.has(client.sessionId)) void this.voice.join(client);
     });
     this.onMessage('voice-leave', client => this.voice.leave(client));
     this.onMessage('voice-signal', (client, raw: unknown) => this.voice.signal(client, raw));
+    this.onMessage('callout', (client, value: unknown) => {
+      if (this.confirmed.size !== 2 || typeof value !== 'string' || !Object.hasOwn(callouts, value)) return;
+      const seat = this.seats.findIndex(s => s.id === client.sessionId);
+      if (seat < 0) return;
+      const now = performance.now();
+      if (now - this.seats[seat].lastCallout < 1200) return;
+      this.seats[seat].lastCallout = now;
+      this.broadcast('callout', { seat, value });
+    });
     this.onMessage('input', (client, raw: unknown) => {
       const s = this.seats.find((s) => s.id === client.sessionId);
       if (!s || !validIntent(raw) || !this.playing) return;
@@ -56,7 +75,7 @@ export abstract class Greenhouse extends Room {
       s.lastInput = performance.now();
     });
     this.onMessage('command', (_client, command: unknown) => {
-      if (this.readyToPlay.size !== 2) return;
+      if (this.confirmed.size !== 2) return;
       if (command === 'pause' || command === 'resume') this.paused = command === 'pause';
       else if (command === 'skip' && !this.paused) finishFilm(this.match);
       else if (command === 'next' || command === 'restart') {
@@ -105,7 +124,7 @@ export abstract class Greenhouse extends Room {
     }, 1000 / 30);
   }
   private get playing() {
-    return this.readyToPlay.size === 2 && !this.paused;
+    return this.confirmed.size === 2 && !this.paused;
   }
   private clearInputs() {
     this.seats.forEach((s) => {
@@ -123,6 +142,8 @@ export abstract class Greenhouse extends Room {
         ...(this.finish && { finish: this.finish }),
         seat: this.seats.findIndex((s) => s.id === client.sessionId) as Seat,
         count,
+        ready: this.seats.map(seat => this.confirmed.has(seat.id)),
+        started: this.confirmed.size === 2,
         leftGardener: this.leftGardener,
         paused: this.paused,
         actions: this.seats.map((s) => s.input.action),
@@ -134,16 +155,21 @@ export abstract class Greenhouse extends Room {
     const seat = first.id ? this.seats[1 - this.leftGardener] : first;
     if (seat.id) throw new Error('Both gardeners are here.');
     seat.id = client.sessionId;
+    seat.lastCallout = -Infinity;
   }
   onDrop(client: Client) {
+    for (const peer of this.clients) this.voice.leave(peer);
     this.voice.leave(client);
+    this.confirmed.clear();
     this.readyToPlay.delete(client.sessionId);
     this.clearInputs();
     this.publish();
     this.allowReconnection(client, 20);
   }
   onLeave(client: Client) {
+    for (const peer of this.clients) this.voice.leave(peer);
     this.voice.leave(client);
+    this.confirmed.clear();
     const seat = this.seats.find((s) => s.id === client.sessionId);
     if (seat) seat.id = '';
     this.readyToPlay.delete(client.sessionId);

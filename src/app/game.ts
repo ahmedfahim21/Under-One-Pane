@@ -76,7 +76,7 @@ const sound = get<HTMLButtonElement>('sound');
 sound.addEventListener('click', () => feedback.previewVoice());
 const { clearControls, layouts, inputDisplay, views, controls, setCameraMode, resetViews } = localInput(
   () => feedback.enable(),
-  () => ready && !frontMenu && !document.hidden,
+  () => ready && !frontMenu && !document.hidden && !get<HTMLDialogElement>('voice-consent').open,
 );
 const updateTitleArt = titleGallery();
 const pages = menuPages(
@@ -96,6 +96,7 @@ const roomArt = get('online-device-art');
 let roomArtKey = '';
 function roomChoiceText() {
   const d = roomDevice.seats[0];
+  network.setInputAvailable(!d.lost);
   const label = d.lost
     ? 'Controller disconnected · choose input'
     : d.slot >= 0
@@ -199,7 +200,7 @@ const network = onlineLobby(
     rideFilm = frame.match.rideFilm;
     rideFilmTime = frame.match.rideFilmTime;
     if (previousChapter !== session.chapter || reel) get('win').hidden = true;
-    const menu = frame.count < 2 ? 'title' : frame.paused ? 'pause' : null;
+    const menu = !frame.started ? 'title' : frame.paused ? 'pause' : null;
     if (menu !== frontMenu) {
       frontMenu = menu;
       clearControls();
@@ -211,7 +212,7 @@ const network = onlineLobby(
     }
     if (menu === 'title') text(get('menu-play'), 'Waiting for partner');
   },
-  () => {
+  (reason) => {
     get('team-finish').hidden = true;
     delete stage.dataset.ownSeat;
     arrangePanes(localLeft);
@@ -223,6 +224,7 @@ const network = onlineLobby(
     releaseLook?.();
     get('win').hidden = true;
     updateMenu();
+    if (reason) pages.show('network');
   },
 );
 const pauseButton = get<HTMLButtonElement>('pause');
@@ -272,7 +274,7 @@ function updateMenu() {
   get('open-restart').hidden = frontMenu !== 'title' || !pendingSave || !!network.room;
   get('open-network').hidden = frontMenu === 'pause' && !network.room;
   get('main-title').hidden = frontMenu !== 'pause' || !!network.room;
-  if (frontMenu === 'title' && new URLSearchParams(location.search).has('room')) pages.show('network', false);
+  if (frontMenu === 'title' && (network.room || new URLSearchParams(location.search).has('room'))) pages.show('network', false);
   reset.disabled = !ready || frontMenu === 'title';
   if (frontMenu && ready) (pages.active ? get('page-back') : get('menu-play')).focus();
 }
@@ -338,7 +340,7 @@ get('main-title').addEventListener('click', () => {
 get('menu-play').addEventListener('click', () => enterPlay());
 pauseButton.addEventListener('click', togglePause);
 window.addEventListener('keydown', (e) => {
-  if (e.repeat || !ready) return;
+  if (e.repeat || !ready || get<HTMLDialogElement>('voice-consent').open) return;
   if (frontMenu && pages.active && (e.code === 'Escape' || e.code === 'KeyP')) {
     e.preventDefault();
     pages.back();
@@ -366,7 +368,7 @@ function skipFilm() {
 }
 get('skip').addEventListener('click', skipFilm);
 window.addEventListener('keydown', (e) => {
-  if (!frontMenu && e.code === 'Escape' && (reel || rideFilm)) skipFilm();
+  if (!get<HTMLDialogElement>('voice-consent').open && !frontMenu && e.code === 'Escape' && (reel || rideFilm)) skipFilm();
 });
 function resetPresentation() {
   feedback.speech.stop();
@@ -597,6 +599,18 @@ async function start() {
     const backPressed = pads.some((p) => p.buttons[1]?.pressed);
     const backEdge = backPressed && !backHeld;
     backHeld = backPressed;
+    const consent = get<HTMLDialogElement>('voice-consent');
+    if (consent.open) {
+      const buttons = Array.from(consent.querySelectorAll('button'));
+      const direction = pads.some(p => Math.abs(p.axes[0]) > .65 || Math.abs(p.axes[1]) > .65 || p.buttons.slice(12,16).some(b => b.pressed));
+      if (direction && !menuDirection) buttons.find(b => b !== document.activeElement)?.focus();
+      menuDirection = Number(direction);
+      if (backEdge) consent.close('off');
+      else if (confirmEdge && document.activeElement instanceof HTMLButtonElement) document.activeElement.click();
+      clearControls();
+      network.input({ ...neutral, dash: false });
+      return;
+    }
     if (frontMenu && pages.active && backEdge) pages.back();
     const horizontal = pads.some((p) => p.buttons[14]?.pressed || p.axes[0] < -0.68)
       ? -1

@@ -22,16 +22,30 @@ const surfaceFiles = ['wood', 'brick', 'iron', 'soil', 'roof-slate', 'landing-sl
     'silk-moth.webp',
     'yard-setts.jpg',
   );
+const mark = 'data:image/svg+xml;base64,' + (await load('assets/brand/pane-mark.svg')).toString('base64');
+const theme = await load('src/ui/theme.css', 'utf8');
+const visitor = await load('src/ui/visitor.html', 'utf8');
+const privacy = await load('src/ui/privacy.html', 'utf8');
+const consent = await load('src/ui/consent.html', 'utf8');
+const visitorPage = (title, body, script = '') => visitor.replaceAll('PANE_MARK', mark)
+  .replace('PAGE_TITLE', title).replace('<!-- ARTICLE -->', () => body).replace('<!-- BEHAVIOR -->', () => script);
+const handoffScript = await build({
+  stdin: { contents: "import { showHandoff } from './handoff.ts'; showHandoff();", resolveDir: fileURLToPath(new URL('src/ui/', here)) },
+  bundle: true, minify: true, write: false,
+});
+const handoffBody = await load('src/ui/handoff.html', 'utf8');
+const handoff = visitorPage('Play on a computer', handoffBody, '<script>' + handoffScript.outputFiles[0].text + '</script>');
 const [template, css, motionCss, paintingTemplate, result, models, surfaces] = await Promise.all([
   load('src/ui/index.html', 'utf8'),
   load('src/ui/style.css', 'utf8'),
   load('src/ui/title-motion.css', 'utf8'),
   load('src/ui/title-paintings.html', 'utf8'),
   build({
-    entryPoints: [fileURLToPath(new URL('src/app/game.ts', here))],
+    entryPoints: [fileURLToPath(new URL('src/app/entry.ts', here))],
     bundle: true,
     write: false,
     format: 'iife',
+    define: { PHONE_PAGE: JSON.stringify(visitorPage('Play on a computer', handoffBody)) },
     minify: true,
     legalComments: 'inline',
     target: 'es2022',
@@ -57,7 +71,6 @@ const [serif, italic, sans, serifLicense, sansLicense] = await Promise.all([
   load('assets/type/old-standard-license.txt', 'utf8'),
   load('assets/type/archivo-narrow-license.txt', 'utf8'),
 ]);
-const mark = 'data:image/svg+xml;base64,' + (await load('assets/brand/pane-mark.svg')).toString('base64');
 const paintings = {
   PANE_ART: 'palm-house',
   PANE_VINE_DETAIL: 'palm-vine-detail',
@@ -77,10 +90,12 @@ const embedPaintings = (source) => source.replace(/PANE_[A-Z_]+/g, (token) => {
   if (!artwork.has(token)) throw new Error('Missing title artwork: ' + token);
   return artwork.get(token);
 });
-const sheet = embedPaintings(css + '\n' + motionCss)
+const embeddedTheme = theme
   .replace('FONT_SERIF', 'data:font/ttf;base64,' + serif.toString('base64'))
   .replace('FONT_ITALIC', 'data:font/ttf;base64,' + italic.toString('base64'))
   .replace('FONT_SANS', 'data:font/ttf;base64,' + sans.toString('base64'));
+const sheet = embedPaintings(css + '\n' + motionCss);
+const hostedFonts = { FONT_SERIF: 'old-standard.ttf', FONT_ITALIC: 'old-standard-italic.ttf', FONT_SANS: 'archivo-narrow.ttf' };
 const analyticsPath = process.env.VERCEL_ANALYTICS_PATH || '';
 if (analyticsPath && !/^(\/[a-zA-Z0-9_-]+)+$/.test(analyticsPath)) {
   throw new Error('VERCEL_ANALYTICS_PATH must be a path such as /_vercel/insights');
@@ -90,10 +105,11 @@ const analytics = analyticsPath
 <script defer src="${analyticsPath}/script.js"></script>`
   : '';
 const output = template
+  .replace('<!-- PRIVACY -->', () => privacy).replace('<!-- CONSENT -->', () => consent)
   .replace('<!-- ANALYTICS -->', () => analytics)
   .replace('<!-- TITLE PAINTINGS -->', () => embedPaintings(paintingTemplate))
   .replaceAll('PANE_MARK', () => mark)
-  .replace('<!-- STYLE -->', () => `<style>/* ${serifLicense}\n${sansLicense} */\n${sheet}</style>`)
+  .replace('<!-- STYLE -->', () => `<style id="pane-theme">/* ${serifLicense}\n${sansLicense} */\n${embeddedTheme}</style><style>${sheet}</style>`)
   .replace('<!-- MODELS -->', () => [...models, ...surfaces, ...recordings].join('\n'))
   .replace(
     '<!-- SCRIPT -->',
@@ -101,6 +117,14 @@ const output = template
   );
 const outputPath = process.argv.slice(2).find((argument) => argument !== '--');
 const destination = outputPath ? resolve(outputPath) : fileURLToPath(new URL('dist/stormglass.html', here));
-await mkdir(dirname(destination), { recursive: true });
-await writeFile(destination, output);
+const uiDirectory = resolve(dirname(destination), 'ui');
+await mkdir(uiDirectory, { recursive: true });
+await Promise.all([
+  writeFile(destination, output),
+  writeFile(resolve(uiDirectory, 'theme.css'), theme.replace(/FONT_(SERIF|ITALIC|SANS)/g, token => hostedFonts[token])),
+  ...Object.values(hostedFonts).map(async name => writeFile(resolve(uiDirectory, name), await load('assets/type/' + name))),
+  writeFile(resolve(dirname(destination), 'handoff.html'), handoff),
+  writeFile(resolve(dirname(destination), 'privacy.html'), visitorPage('Privacy', '<h1>Privacy</h1>' + privacy)),
+  writeFile(resolve(dirname(destination), 'consent.html'), visitorPage('Voice consent', '<h1>Voice consent</h1>' + consent)),
+]);
 console.log(`Wrote ${destination}`);

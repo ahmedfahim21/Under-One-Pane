@@ -1,7 +1,7 @@
 import { loadStandings } from './standings.ts';
 import { get } from './elements.ts';
 import { defaults, storePreferences, type Preferences } from './preferences.ts';
-type Page = 'standings' | 'options' | 'restart' | 'settings' | 'credits' | 'controls' | 'network' | 'seats';
+type Page = 'privacy' | 'consent' | 'standings' | 'options' | 'restart' | 'settings' | 'credits' | 'controls' | 'network' | 'seats';
 export function menuPages(p: Preferences, change: (p: Preferences) => void, stopPreview: () => void) {
   let active: Page | undefined;
   const keys = [
@@ -47,8 +47,8 @@ export function menuPages(p: Preferences, change: (p: Preferences) => void, stop
     });
   }
   const home = get('menu-home');
-  const pages = ['options', 'standings', 'restart', 'settings', 'credits', 'controls', 'network', 'seats'] as const;
-  const inOptions = (page?: Page) => page === 'settings' || page === 'controls' || page === 'credits' || page === 'standings';
+  const pages = ['privacy', 'consent', 'options', 'standings', 'restart', 'settings', 'credits', 'controls', 'network', 'seats'] as const;
+  const inOptions = (page?: Page) => page === 'privacy' || page === 'consent' || page === 'settings' || page === 'controls' || page === 'credits' || page === 'standings';
   function show(next?: Page, focus = true) {
     if (active !== next) stopPreview();
     const prior = active;
@@ -60,6 +60,7 @@ export function menuPages(p: Preferences, change: (p: Preferences) => void, stop
       get('page-' + id).hidden = id !== next;
     if (next) {
       get('detail-title').textContent = {
+        privacy: 'Privacy', consent: 'Voice consent',
         options: 'Options',
         standings: 'Leaderboard',
         restart: 'Restart game?',
@@ -78,7 +79,10 @@ export function menuPages(p: Preferences, change: (p: Preferences) => void, stop
   }
   for (const id of pages)
     get('open-' + id).addEventListener('click', () => show(id));
-  function back() { show(inOptions(active) ? 'options' : undefined); }
+  function back() {
+    if (active === 'network' && !get('online').dispatchEvent(new Event('lobby-back', { cancelable: true }))) return;
+    show(inOptions(active) ? 'options' : undefined);
+  }
   get('page-back').addEventListener('click', back);
   get('restore-settings').addEventListener('click', () => {
     Object.assign(p, defaults);

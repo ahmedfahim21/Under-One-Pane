@@ -28,13 +28,16 @@
   <p class="story" id="story" aria-live="polite"></p>
   <div id="cinema" hidden><p id="opening-location" class="folio" hidden>The Rooftop Conservatory</p><div id="closing" hidden inert><div class="roll"><div class="roll-names"></div><div class="roll-last"><h2 id="closing-title">Under One Pane</h2><p>Thank you for playing together.</p></div></div></div><p id="caption"></p><button id="skip" type="button">Skip scene</button></div>
   <div id="scene-dip" aria-hidden="true" hidden></div>
-  <div id="voice-controls" hidden aria-label="Room voice">
+  <p id="partner-callout" role="status" hidden></p>
+  <div id="voice-controls" hidden aria-label="Room communication">
+    <details id="room-signals" hidden><summary>Signal partner</summary><button type="button" data-callout="ready">Ready here</button><button type="button" data-callout="wait">Wait for me</button><button type="button" data-callout="retry">Try again</button></details>
     <button id="voice-join" type="button">Join voice</button>
     <button id="voice-mute" type="button" hidden>Mute mic</button>
     <button id="voice-listen" type="button" hidden>Enable voice audio</button>
     <p id="voice-status" role="status"></p>
     <audio id="voice-audio" autoplay></audio>
   </div>
+  <dialog id="voice-consent" aria-labelledby="voice-consent-title" aria-describedby="voice-consent-copy"><h2 id="voice-consent-title">Talk with your partner?</h2><p id="voice-consent-copy">Enabling your microphone starts capture for this room. Only your current partner can hear you, once you both join voice. The game does not record calls. Choose Leave voice at any time to release the mic.</p><form method="dialog"><button value="off" autofocus>Play without voice</button><button value="on">Enable microphone</button></form></dialog>
   <section class="front-menu" id="front-menu" hidden aria-labelledby="menu-title">
     <div class="title-plate" id="title-plate" aria-hidden="true"><!-- TITLE PAINTINGS --></div>
     <div class="menu-inner">
@@ -59,6 +62,7 @@
           <button id="open-settings" type="button">Settings</button>
           <button id="open-controls" type="button">Player controls</button>
           <button id="open-standings" type="button">Leaderboard</button>
+          <button id="open-privacy" type="button">Privacy</button><button id="open-consent" type="button">Voice consent</button>
           <button id="open-credits" type="button">Credits</button>
         </nav>
           <div class="scenery-picker" role="group" aria-label="Title artwork">
@@ -93,14 +97,23 @@
             <dt>Pause</dt><dd>Press P or Start. In online co-op, the keyboard uses the left layout.</dd>
           </dl>
         </section>
-        <section id="page-network" hidden aria-label="Play online">      <section id="online" aria-label="Online co-op" hidden>
-        <div id="room-role"><label class="team-name" for="team-name">Team name <small>(optional, public)</small><input id="team-name" maxlength="24" autocomplete="off" placeholder="Your team"></label><p>Choose your gardener when creating a room.</p><div class="role-choices" role="group" aria-label="Room creator's gardener"><button id="room-ivo" class="seed" type="button" aria-pressed="true">Ivo</button><button id="room-nell" class="fan" type="button" aria-pressed="false">Nell</button></div></div>
-        <button type="button" id="online-device">Input · keyboard</button><div id="online-device-art"></div><div class="room-controls"><button id="create-room" type="button">Create room</button>
-        <input id="room-code" aria-label="Room code" placeholder="Room code" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <button id="join-room" type="button" disabled>Join room</button>
-        <button id="leave-room" type="button" hidden>Leave room</button></div>
-        <p id="room-status" role="status"></p>
-      </section>
+        <section id="page-privacy" class="reading" hidden><!-- PRIVACY --></section>
+        <section id="page-consent" class="reading" hidden><!-- CONSENT --></section>
+        <section id="page-network" hidden aria-label="Play online"><section id="online" aria-label="Online co-op" hidden>
+          <div id="room-entry">
+            <div class="coop-paths"><button id="invite-friend" type="button">Invite a friend<small>Open a private room</small></button>
+            <button id="find-partner" type="button">Find a partner<small>Pair with another waiting gardener</small></button></div>
+          </div>
+          <button id="different-room" type="button" hidden>Choose another way to play</button>
+          <div id="room-code-entry" class="room-controls"><label for="room-code">Have a room code?</label><input id="room-code" placeholder="Room code" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="join-room" type="button">Join room</button></div>
+          <div id="room-role" hidden><p>Choose your gardener</p><div class="role-choices" role="group" aria-label="Your gardener"><button id="room-ivo" class="seed" type="button" aria-pressed="true">Ivo · Seed</button><button id="room-nell" class="fan" type="button" aria-pressed="false">Nell · Fan</button></div>
+          <label class="team-name" for="team-name">Team name <small>(optional, public leaderboard)</small><input id="team-name" maxlength="24" autocomplete="off" placeholder="Choose for us"></label><button type="button" class="primary-action" id="create-room">Open private room</button></div>
+          <p id="room-status" role="status"></p>
+          <div id="room-seats" hidden><div><span id="own-role"></span><span id="own-ready"></span></div><div><span id="peer-role"></span><span id="peer-ready"></span></div></div>
+          <div id="room-share" hidden><label for="invite-address">Room invitation · <span id="invite-code"></span></label><input id="invite-address" readonly><button id="share-room" type="button">Share invitation…</button> <button id="copy-room" type="button">Copy invite link</button><p id="share-status" role="status"></p><p id="local-invite-note" hidden>This link opens on this computer. To invite another device, open the game using the server’s network address.</p></div>
+          <div id="room-setup" hidden><button type="button" id="online-device">Input · keyboard</button><div id="online-device-art"></div><div id="lobby-voice"></div></div>
+          <div class="room-controls"><button id="confirm-ready" class="primary-action" type="button" hidden>Ready to play</button><button id="leave-room" type="button" hidden>Leave room</button></div>
+        </section>
       <p id="offline-network" hidden>For network co-op, run <code>pnpm start</code> in the game folder and open <a href="http://localhost:2567">the local server</a>.</p>
 </section>
         <section id="page-credits" hidden aria-label="Game credits"><dl>
