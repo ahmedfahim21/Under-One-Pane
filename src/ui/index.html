@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="PANE_MARK" type="image/svg+xml">
 <title>Under One Pane</title>
+<!-- SHARE -->
 <!-- STYLE -->
 </head>
 <body class="in-menu title-screen">
@@ -99,19 +100,21 @@
         <section id="page-privacy" class="reading" hidden><!-- PRIVACY --></section>
         <section id="page-consent" class="reading" hidden><!-- CONSENT --></section>
         <section id="page-network" hidden aria-label="Play online"><section id="online" aria-label="Online co-op" hidden>
-          <div id="room-entry">
-            <div class="coop-paths"><button id="invite-friend" type="button">Invite a friend<small>Open a private room</small></button>
-            <button id="find-partner" type="button">Find a partner<small>Pair with another waiting gardener</small></button></div>
+          <p id="lobby-lead" class="lobby-lead"></p>
+          <div id="room-pair" class="room-pair">
+            <div class="pair-seat seed" id="pair-0"><button id="room-ivo" class="pair-pick" type="button" aria-pressed="true"><span class="pair-name">Ivo</span><small>Seed launcher</small></button><p class="pair-state"></p><div class="pair-slot"></div></div>
+            <div class="pair-seat fan" id="pair-1"><button id="room-nell" class="pair-pick" type="button" aria-pressed="false"><span class="pair-name">Nell</span><small>Hand-cranked fan</small></button><p class="pair-state"></p><div class="pair-slot"></div></div>
           </div>
-          <button id="different-room" type="button" hidden>Choose another way to play</button>
-          <div id="room-code-entry" class="room-controls"><label for="room-code">Have a room code?</label><input id="room-code" placeholder="Room code" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="join-room" type="button">Join room</button></div>
-          <div id="room-role" hidden><p>Choose your gardener</p><div class="role-choices" role="group" aria-label="Your gardener"><button id="room-ivo" class="seed" type="button" aria-pressed="true">Ivo · Seed</button><button id="room-nell" class="fan" type="button" aria-pressed="false">Nell · Fan</button></div>
-          <label class="team-name" for="team-name">Team name <small>(optional, public leaderboard)</small><input id="team-name" maxlength="24" autocomplete="off" placeholder="Choose for us"></label><button type="button" class="primary-action" id="create-room">Open private room</button></div>
+          <div id="room-host">
+            <label class="team-name" for="team-name">Team name <small>(optional, shown on the leaderboard and your invitation)</small><input id="team-name" maxlength="24" autocomplete="off" placeholder="Choose for us"></label>
+            <div class="room-controls"><button type="button" class="primary-action" id="create-room">Open a room</button><button id="find-partner" type="button" hidden>Find a partner</button></div>
+            <div id="room-code-entry" class="code-line"><label for="room-code">Got a code from a friend?</label><input id="room-code" placeholder="KXP-M4Q" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="join-room" type="button">Join</button></div>
+          </div>
+          <div id="room-share" class="invite-card" hidden><p class="folio">This seat is for your friend</p><p id="invite-code" class="invite-code"></p><div class="share-row"><button id="share-room" class="primary-action" type="button">Share invite</button><button id="copy-room" type="button">Copy link</button></div><label class="invite-link" for="invite-address">Invitation link<input id="invite-address" readonly></label><p id="share-status" role="status"></p><p id="local-invite-note" hidden>This link opens on this computer. To invite another device, open the game using the server’s network address.</p></div>
+          <div id="room-invited" class="invite-card" hidden><button id="accept-invite" class="primary-action" type="button">Take this seat</button></div>
           <p id="room-status" role="status"></p>
-          <div id="room-seats" hidden><div><span id="own-role"></span><span id="own-ready"></span></div><div><span id="peer-role"></span><span id="peer-ready"></span></div></div>
-          <div id="room-share" hidden><label for="invite-address">Room invitation · <span id="invite-code"></span></label><input id="invite-address" readonly><button id="share-room" type="button">Share invitation…</button> <button id="copy-room" type="button">Copy invite link</button><p id="share-status" role="status"></p><p id="local-invite-note" hidden>This link opens on this computer. To invite another device, open the game using the server’s network address.</p></div>
-          <div id="room-setup" hidden><button type="button" id="online-device">Input · keyboard</button><div id="online-device-art"></div><div id="lobby-voice"></div></div>
-          <div class="room-controls"><button id="confirm-ready" class="primary-action" type="button" hidden>Ready to play</button><button id="leave-room" type="button" hidden>Leave room</button></div>
+          <div class="room-controls"><button id="confirm-ready" class="primary-action" type="button" hidden>Ready to play</button><button id="leave-room" type="button" hidden>Leave room</button><button id="different-room" type="button" hidden>Open your own room instead</button></div>
+          <div id="room-setup" hidden><p class="folio">Your controls and voice</p><div class="setup-input"><button type="button" id="online-device">Input · keyboard</button><div id="online-device-art"></div></div><div id="lobby-voice"></div></div>
         </section>
 </section>
         <section id="page-credits" hidden aria-label="Game credits"><dl>
