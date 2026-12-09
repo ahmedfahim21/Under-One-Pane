@@ -9,10 +9,6 @@ export function finishTime(ms: number) {
 export async function loadStandings() {
   const status = get('standings-status'), table = get('standings-table');
   table.hidden = true;
-  if (location.protocol === 'file:') {
-    status.textContent = 'Open the game on the online server to see team times.';
-    return;
-  }
   status.textContent = 'Loading team times…';
   try {
     const response = await fetch('/api/leaderboard', { cache: 'no-store' });
