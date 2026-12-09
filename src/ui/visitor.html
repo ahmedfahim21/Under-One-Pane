@@ -1,7 +1,24 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PAGE_TITLE · Under One Pane</title><link rel="icon" href="PANE_MARK">
+<link id="pane-theme" rel="stylesheet" href="/ui/theme.css">
 <style>
-:root{color-scheme:dark;--paper:#efe8d5;--brass:#e2bc83;--muted:#bfc9bd;--line:#56685f}
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;color:var(--paper);background:radial-gradient(ellipse at top right,#29423c,#111d23 65%);font:1rem/1.58 system-ui,sans-serif;min-height:100svh}main{max-width:41rem;margin:auto;padding:clamp(2rem,8vh,6rem) clamp(1.4rem,5vw,3rem)}header{display:flex;align-items:center;gap:.8rem;font:1.5rem Georgia,serif;color:var(--brass);border-bottom:1px solid var(--line);padding-bottom:1.35rem}header img{width:2rem}h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.12}h1{font-size:clamp(2.45rem,8vw,3.65rem);margin:2rem 0 1rem}h2{font-size:1.55rem;margin:1.65rem 0 .35rem}p{color:var(--muted);margin:.5rem 0 1rem}button,input{font:inherit}button{min-height:44px;padding:.45rem 1rem;color:var(--brass);background:transparent;border:1px solid var(--line);border-radius:3px;cursor:pointer}button:first-of-type:not([hidden]),button[hidden]+button{background:var(--brass);color:#152124}input{width:100%;margin:.35rem 0 1rem;padding:.65rem;color:var(--paper);background:#132225;border:1px solid var(--line)}label{display:block;color:var(--muted)}a{color:var(--brass)}nav{display:flex;gap:1.25rem;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:2rem;padding-top:1rem}:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+body{min-height:100svh;background:radial-gradient(ellipse at top right,var(--ink-700),var(--ink-950) 75%);font:400 var(--text-lg)/1.5 var(--sans)}
+main{max-width:39rem;margin:auto;padding:clamp(var(--space-6),8vh,var(--space-8)) max(var(--edge),var(--space-5))}
+header{display:flex;align-items:center;gap:var(--space-3);font:400 var(--text-2xl)/var(--leading-tight) var(--serif);color:var(--brass-hi);border-bottom:var(--rule) solid var(--line);padding-bottom:var(--space-4)}
+header img{width:2rem}
+h1,h2{font-family:var(--serif);font-weight:400;line-height:var(--leading-tight);letter-spacing:var(--track-tight);text-wrap:balance}
+h1{font-size:var(--text-display);margin:var(--space-7) 0 var(--space-3)}
+h2{font-size:var(--text-2xl);margin:var(--space-5) 0 var(--space-1)}
+p{color:var(--paper-2);margin:var(--space-2) 0 var(--space-4)}
+#handoff-actions{margin-top:var(--space-6)}
+label{display:block;color:var(--muted)}
+input{display:block;width:100%;margin:var(--space-1) 0 var(--space-4);padding:var(--space-2) var(--space-3);color:var(--paper);background:var(--ink-800);border:var(--rule) solid var(--ink-600);border-radius:var(--radius-sm);font:inherit}
+button{min-height:44px}
+#handoff-actions button:not(.primary-action){color:var(--brass-hi);padding:var(--space-2) var(--space-3)}
+#handoff-status{color:var(--brass);font-size:var(--text-md)}
+nav{display:flex;flex-wrap:wrap;gap:var(--space-5);border-top:var(--rule) solid var(--line);margin-top:var(--space-6);padding-top:var(--space-4)}
+a{color:var(--paper-2);text-decoration-color:var(--brass-lo);text-underline-offset:.24em}
+a:is(:hover,:focus-visible){color:var(--brass-hi)}
+@media(prefers-reduced-motion:reduce){*,*::after{transition:none!important}}
 </style></head><body><main><header><img src="PANE_MARK" alt="">Under One Pane</header><!-- ARTICLE --><nav id="page-links"><a href="/privacy">Privacy</a><a href="/consent">Voice consent</a></nav></main><!-- BEHAVIOR --></body></html>

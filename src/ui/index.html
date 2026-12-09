@@ -107,12 +107,12 @@
           <button id="different-room" type="button" hidden>Choose another way to play</button>
           <div id="room-code-entry" class="room-controls"><label for="room-code">Have a room code?</label><input id="room-code" placeholder="Room code" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="join-room" type="button">Join room</button></div>
           <div id="room-role" hidden><p>Choose your gardener</p><div class="role-choices" role="group" aria-label="Your gardener"><button id="room-ivo" class="seed" type="button" aria-pressed="true">Ivo · Seed</button><button id="room-nell" class="fan" type="button" aria-pressed="false">Nell · Fan</button></div>
-          <label class="team-name" for="team-name">Team name <small>(optional, public leaderboard)</small><input id="team-name" maxlength="24" autocomplete="off" placeholder="Choose for us"></label><button type="button" class="coop-action" id="create-room">Open private room</button></div>
+          <label class="team-name" for="team-name">Team name <small>(optional, public leaderboard)</small><input id="team-name" maxlength="24" autocomplete="off" placeholder="Choose for us"></label><button type="button" class="primary-action" id="create-room">Open private room</button></div>
           <p id="room-status" role="status"></p>
           <div id="room-seats" hidden><div><span id="own-role"></span><span id="own-ready"></span></div><div><span id="peer-role"></span><span id="peer-ready"></span></div></div>
           <div id="room-share" hidden><label for="invite-address">Room invitation · <span id="invite-code"></span></label><input id="invite-address" readonly><button id="share-room" type="button">Share invitation…</button> <button id="copy-room" type="button">Copy invite link</button><p id="share-status" role="status"></p><p id="local-invite-note" hidden>This link opens on this computer. To invite another device, open the game using the server’s network address.</p></div>
           <div id="room-setup" hidden><button type="button" id="online-device">Input · keyboard</button><div id="online-device-art"></div><div id="lobby-voice"></div></div>
-          <div class="room-controls"><button id="confirm-ready" class="coop-action" type="button" hidden>Ready to play</button><button id="leave-room" type="button" hidden>Leave room</button></div>
+          <div class="room-controls"><button id="confirm-ready" class="primary-action" type="button" hidden>Ready to play</button><button id="leave-room" type="button" hidden>Leave room</button></div>
         </section>
       <p id="offline-network" hidden>For network co-op, run <code>pnpm start</code> in the game folder and open <a href="http://localhost:2567">the local server</a>.</p>
 </section>

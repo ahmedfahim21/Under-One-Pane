@@ -71,6 +71,10 @@ export function onlineLobby(onFrame: (frame: Frame) => void, onExit: (reason: st
     get<HTMLButtonElement>('menu-play').disabled = busy || waiting;
     if (latest) {
       const peer = 1 - latest.seat;
+      get('own-role').className = latest.seat === 0 ? 'gardener seed' : 'gardener fan';
+      get('peer-role').className = peer === 0 ? 'gardener seed' : 'gardener fan';
+      get('own-ready').dataset.ready = String(ownReady);
+      get('peer-ready').dataset.ready = String(latest.ready[peer]);
       get('own-role').textContent = names[latest.seat] + ' · You';
       get('peer-role').textContent = names[peer] + ' · Partner';
       get('own-ready').textContent = !connected ? 'Reconnecting' : ownReady ? 'Ready' : 'Setting up';

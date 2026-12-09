@@ -11,6 +11,9 @@ export function createServer(game: string, database: string) {
     transport: new WebSocketTransport({ maxPayload: 8192 }),
     greet: false,
     express: (app) => {
+      const themeFiles = ['theme.css', 'old-standard.ttf', 'old-standard-italic.ttf', 'archivo-narrow.ttf'];
+      app.get(themeFiles.map(name => '/ui/' + name), (req, res) =>
+        res.sendFile(join(dirname(game), req.path), { maxAge: '1h' }));
       for (const page of ['privacy', 'consent']) {
         app.get('/' + page, (_req, res) => res.sendFile(join(dirname(game), page + '.html')));
       }

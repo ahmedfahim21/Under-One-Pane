@@ -1,0 +1,127 @@
+@font-face{font-family:Conservatory;src:url('FONT_SERIF') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Conservatory;src:url('FONT_ITALIC') format('truetype');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:Workshop;src:url('FONT_SANS') format('truetype');font-weight:400;font-display:swap}
+
+/* ==========================================================================
+   Design tokens. Every colour, size, gap, curve and layer below comes from here.
+   Hierarchy is carried by typeface (serif for voice, sans for instruments),
+   size and colour, never by weight: both families ship one regular weight.
+   ========================================================================== */
+:root{
+  color-scheme:dark;
+
+  /* Surfaces: night slate, from the deepest shadow to raised panels */
+  --ink-950:#0a1218;
+  --ink-900:#0f1a21;
+  --ink-800:#14212a;
+  --ink-700:#1c2c36;
+  --ink-600:#283b46;
+
+  /* Text */
+  --paper:#f1eadb;
+  --paper-2:#dcd7c9;
+  --muted:#a9b3b4;
+  --faint:#7f8b8d;
+
+  /* Brass: the house accent for actions, focus and progress */
+  --brass:#d4b382;
+  --brass-hi:#eed8ac;
+  --brass-lo:#9b8461;
+  --brass-top:#fff2d6;
+
+  /* The two gardeners. Every per-player surface reads --accent from these */
+  --ivo:#dcaa79;
+  --ivo-hi:#f0c79a;
+  --nell:#9fc5c5;
+  --nell-hi:#c3e0df;
+
+  /* States */
+  --ok:#b9d6a5;
+  --warn:#f0a063;
+  --warn-hi:#ffd19b;
+
+  /* Derived */
+  --line:color-mix(in srgb,var(--brass) 34%,transparent);
+  --line-soft:color-mix(in srgb,var(--paper) 13%,transparent);
+  --glass:color-mix(in srgb,var(--ink-900) 84%,transparent);
+  --glass-soft:color-mix(in srgb,var(--ink-900) 58%,transparent);
+  --scrim:color-mix(in srgb,var(--ink-950) 72%,transparent);
+
+  /* Type families */
+  --serif:Conservatory,Georgia,serif;
+  --sans:Workshop,'Arial Narrow',sans-serif;
+
+  /* Type scale: fixed steps for interface text, fluid steps for display */
+  --text-2xs:.6875rem;
+  --text-xs:.75rem;
+  --text-sm:.875rem;
+  --text-md:1rem;
+  --text-lg:1.125rem;
+  --text-xl:clamp(1rem,.92rem + .35vw,1.25rem);
+  --text-2xl:clamp(1.125rem,1rem + .55vw,1.5rem);
+  --text-3xl:clamp(1.5rem,1.15rem + 1.4vw,2.4rem);
+  --text-display:clamp(2.2rem,1.4rem + 3vw,4.25rem);
+  /* Cap heights for the hand-drawn title lettering (src/ui/lettering.ts) */
+  --text-letter:clamp(1.5rem,1.1rem + 1.6vw,2.6rem);
+  --text-letter-hero:clamp(2.2rem,1.4rem + 3.2vw,4.2rem);
+  --leading-tight:1.12;
+  --leading:1.4;
+  --track-caps:.15em;
+  --track-tight:-.01em;
+
+  /* Space: a 4 px grid, plus the safe edge every HUD element hangs from */
+  --space-1:.25rem;
+  --space-2:.5rem;
+  --space-3:.75rem;
+  --space-4:1rem;
+  --space-5:1.5rem;
+  --space-6:2rem;
+  --space-7:2.5rem;
+  --space-8:3.5rem;
+  --edge:clamp(16px,2.6vw,52px);
+  --edge-block:clamp(15px,3.3vh,40px);
+
+  --radius-sm:2px;
+  --radius:4px;
+  --rule:1px;
+
+  /* Motion */
+  --ease:cubic-bezier(.2,.75,.25,1);
+  --ease-in-out:cubic-bezier(.65,0,.35,1);
+  --dur-1:140ms;
+  --dur-2:260ms;
+  --dur-3:520ms;
+  --dur-4:900ms;
+
+  --shadow-text:0 1px 5px var(--ink-950),0 2px 14px color-mix(in srgb,var(--ink-950) 66%,transparent);
+
+  /* Layers */
+  --z-scene:1;
+  --z-hud:2;
+  --z-film:3;
+  --z-menu:4;
+  --z-loading:6;
+
+  font-family:var(--sans);
+  background:var(--ink-900);
+  color:var(--paper);
+}
+.seed{--accent:var(--ivo);--accent-hi:var(--ivo-hi)}
+.fan{--accent:var(--nell);--accent-hi:var(--nell-hi)}
+
+/* ========================================================================== Base */
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+h1,h2,th,button{font-weight:400}
+[hidden]{display:none!important}
+button,summary{font-family:var(--sans);font-size:var(--text-lg);color:inherit;cursor:pointer;transition:color var(--dur-1) var(--ease)}
+button{padding:0;border:0;background:none}
+button:focus-visible,summary:focus-visible,input:focus-visible,a:focus-visible{outline:var(--rule) solid var(--brass);outline-offset:6px}
+button:hover,summary:hover{color:var(--brass-hi)}
+button:disabled{opacity:.42;cursor:default}
+button:disabled:hover{color:inherit}
+
+:is(#menu-play,#again,#to-title,#seats-play,.primary-action){font:400 var(--text-xl)/1.15 var(--serif);color:var(--ink-900);background:var(--brass-hi);border:var(--rule) solid var(--brass-hi);border-radius:var(--radius-sm);padding:.72rem 1.1rem;margin-bottom:var(--space-2);transition:background var(--dur-1) var(--ease),box-shadow var(--dur-2) var(--ease)}
+:is(#menu-play,#again,#to-title,#seats-play,.primary-action)::after{content:'→';font-family:var(--sans);margin-left:var(--space-3);display:inline-block;transition:transform var(--dur-2) var(--ease)}
+:is(#menu-play,#again,#to-title,#seats-play,.primary-action):enabled:is(:hover,:focus-visible){color:var(--ink-900);background:var(--brass-top);box-shadow:0 0 24px color-mix(in srgb,var(--brass) 38%,transparent)}
+:is(#menu-play,#again,#to-title,#seats-play,.primary-action):enabled:is(:hover,:focus-visible)::after{transform:translateX(4px)}

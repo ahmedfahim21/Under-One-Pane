@@ -14,6 +14,8 @@ export function showHandoff() {
       get('handoff-title').textContent = 'Take your invitation to a computer';
       get('handoff-copy').textContent = 'Send yourself this room link, then open it on a laptop or desktop with a keyboard or controller. Your friend can keep the room open while you switch.';
     }
-    shareControls(get('handoff-share'), get('handoff-clipboard'), field, get('handoff-status'));
+    const share = get<HTMLButtonElement>('handoff-share'), copy = get<HTMLButtonElement>('handoff-clipboard');
+    shareControls(share, copy, field, get('handoff-status'));
+    (share.hidden ? copy : share).classList.add('primary-action');
   }
 }

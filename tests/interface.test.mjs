@@ -31,7 +31,11 @@ test('the second bridge shot looks from the near roof across the gap to the far 
 });
 
 test('the stylesheet draws every colour and font size from the design tokens', async () => {
-  const css = await readFile(new URL('../src/ui/style.css', import.meta.url), 'utf8');
+  const [theme, game, visitor] = await Promise.all(['theme.css', 'style.css', 'visitor.html'].map(name =>
+    readFile(new URL('../src/ui/' + name, import.meta.url), 'utf8')));
+  const css = theme + game + visitor.split('<style>')[1].split('</style>')[0];
+  assert.match(visitor, /href="\/ui\/theme\.css"/);
+  assert.doesNotMatch(game + visitor, /--brass-hi\s*:/);
   const start = css.indexOf(':root{'),
     end = css.indexOf('\n}', start);
   const rules = css.slice(0, start) + css.slice(end);
