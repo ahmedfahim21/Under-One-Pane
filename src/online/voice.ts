@@ -12,7 +12,8 @@ export function voiceChat() {
   const available = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia && !!window.RTCPeerConnection;
   let room: Room | undefined;
   let microphone: MediaStream | undefined;
-  let connected = false;
+  let connected = false, partnerPresent = false;
+  const consent = get<HTMLDialogElement>('voice-consent');
   let muted = false;
   let opening = false;
   let generation = 0;
@@ -20,7 +21,7 @@ export function voiceChat() {
 
   function refresh() {
     panel.hidden = !room;
-    join.disabled = opening || !available || !connected;
+    join.disabled = opening || !available || !connected || !partnerPresent;
     join.textContent = opening ? 'Opening microphone…' : microphone ? 'Leave voice' : 'Join voice';
     mute.hidden = !microphone;
     mute.textContent = muted ? 'Unmute mic' : 'Mute mic';
@@ -34,6 +35,7 @@ export function voiceChat() {
   }
   function stop(line: string, notify = false) {
     generation++;
+    if (consent.open) consent.close('off');
     opening = false;
     if (notify && microphone) room?.send('voice-leave');
     closePeer();
@@ -62,7 +64,8 @@ export function voiceChat() {
   function attach(current: Room) {
     room = current;
     connected = true;
-    status.textContent = available ? '' : 'Voice requires microphone support and HTTPS or localhost.';
+    partnerPresent = false;
+    status.textContent = available ? 'Voice is optional. Your mic is off.' : 'Voice requires microphone support and HTTPS or localhost.';
     refresh();
     current.onMessage('voice-start', async (start: VoiceStart) => {
       if (room !== current || !microphone) return;
@@ -143,12 +146,20 @@ export function voiceChat() {
     });
   }
 
-  join.onclick = async () => {
-    if (!room || !available || !connected || opening) return;
+  join.onclick = () => {
+    if (!room || !available || !connected || !partnerPresent || opening) return;
     if (microphone) {
-      stop('', true);
+      stop('Voice off.', true);
       return;
     }
+    consent.returnValue = 'off';
+    consent.showModal();
+  };
+  consent.addEventListener('close', () => {
+    if (consent.returnValue === 'on') void enableMicrophone();
+  });
+  async function enableMicrophone() {
+    if (!room || !connected || !partnerPresent || opening || microphone) return;
     const ticket = ++generation;
     const current = room;
     opening = true;
@@ -178,13 +189,24 @@ export function voiceChat() {
         refresh();
       }
     }
-  };
+  }
   mute.onclick = () => {
     if (!microphone) return;
     muted = !muted;
     for (const track of microphone.getAudioTracks()) track.enabled = !muted;
+    status.textContent = muted ? 'Microphone muted.' : connection?.pc.connectionState === 'connected' ? 'Voice connected' : 'Waiting for your partner to join voice.';
     refresh();
   };
+  window.addEventListener('pagehide', () => { if (room) stop('Voice off.', true); });
   listen.onclick = () => void playAudio();
-  return { attach, detach() { room = undefined; stop(''); } };
+  return {
+    attach,
+    partner(present: boolean) {
+      if (partnerPresent === present) return;
+      partnerPresent = present;
+      if (!present) stop('Voice off. Join again when your partner returns.', true);
+      else refresh();
+    },
+    detach() { room = undefined; partnerPresent = false; stop(''); },
+  };
 }

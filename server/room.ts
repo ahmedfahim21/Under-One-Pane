@@ -7,7 +7,7 @@ import { neutral } from '../src/core/player.ts';
 import { applyDash, newDash } from '../src/core/dash.ts';
 import { controlMode } from '../src/campaign/session.ts';
 import { newMatch, tickMatch, chapterCommand, finishFilm } from '../src/campaign/match.ts';
-import { validIntent, type Intent, type Seat } from '../src/online/protocol.ts';
+import { callouts, validIntent, type Intent, type Seat } from '../src/online/protocol.ts';
 
 const idle = () => ({ ...neutral, dash: false });
 const makeSeat = () => ({
@@ -15,6 +15,7 @@ const makeSeat = () => ({
   input: idle() as Intent,
   dash: newDash(),
   lastInput: 0,
+  lastCallout: -Infinity,
   pressed: { jump: false, action: false, dash: false },
 });
 export abstract class Greenhouse extends Room {
@@ -55,6 +56,15 @@ export abstract class Greenhouse extends Room {
     });
     this.onMessage('voice-leave', client => this.voice.leave(client));
     this.onMessage('voice-signal', (client, raw: unknown) => this.voice.signal(client, raw));
+    this.onMessage('callout', (client, value: unknown) => {
+      if (this.confirmed.size !== 2 || typeof value !== 'string' || !Object.hasOwn(callouts, value)) return;
+      const seat = this.seats.findIndex(s => s.id === client.sessionId);
+      if (seat < 0) return;
+      const now = performance.now();
+      if (now - this.seats[seat].lastCallout < 1200) return;
+      this.seats[seat].lastCallout = now;
+      this.broadcast('callout', { seat, value });
+    });
     this.onMessage('input', (client, raw: unknown) => {
       const s = this.seats.find((s) => s.id === client.sessionId);
       if (!s || !validIntent(raw) || !this.playing) return;
@@ -145,6 +155,7 @@ export abstract class Greenhouse extends Room {
     const seat = first.id ? this.seats[1 - this.leftGardener] : first;
     if (seat.id) throw new Error('Both gardeners are here.');
     seat.id = client.sessionId;
+    seat.lastCallout = -Infinity;
   }
   onDrop(client: Client) {
     for (const peer of this.clients) this.voice.leave(peer);

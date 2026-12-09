@@ -290,3 +290,34 @@ test('quick match pairs only searching teams and keeps a started game out of the
     await server.gracefullyShutdown(false);
   }
 });
+
+test('partner signals reach both players, identify the sender, and require an active pair', async () => {
+  const server = createServer(fileURLToPath(new URL('../src/ui/index.html', import.meta.url)), ':memory:');
+  await server.listen(0, '127.0.0.1');
+  const url = 'http://127.0.0.1:' + server.transport.server.address().port;
+  const rooms = [], heard = [[], []];
+  try {
+    const a = await new Client(url).create('greenhouse');
+    rooms.push(a);
+    const first = observe(a);
+    const b = await new Client(url).joinById(a.roomId);
+    rooms.push(b);
+    observe(b);
+    rooms.forEach((room, i) => room.onMessage('callout', msg => heard[i].push(msg)));
+    await until(() => first.frame?.count === 2);
+    a.send('callout', 'ready');
+    rooms.forEach(room => room.send('lobby-ready', true));
+    await until(() => first.frame.started);
+    b.send('callout', 'other');
+    b.send('callout', 'wait');
+    b.send('callout', 'retry');
+    a.send('callout', 'ready');
+    await until(() => heard.every(messages => messages.length >= 2));
+    for (const messages of heard) assert.deepEqual(messages.sort((a,b) => a.seat-b.seat), [
+      { seat: 0, value: 'ready' }, { seat: 1, value: 'wait' },
+    ]);
+  } finally {
+    await Promise.allSettled(rooms.map(room => room.leave()));
+    await server.gracefullyShutdown(false);
+  }
+});
