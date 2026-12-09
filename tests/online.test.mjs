@@ -69,6 +69,14 @@ test('two real WebSocket clients share one campaign, with assigned seats, a two-
     assert.ok(calls[0][1].call > call);
     host.send('voice-leave');
     guest.send('voice-leave');
+    host.send('lobby-ready', true);
+    await until(() => a.frame.ready[a.frame.seat]);
+    assert.equal(a.frame.started, false);
+    host.send('command', 'skip');
+    await wait(70);
+    assert.deepEqual(a.frame.match, newMatch());
+    guest.send('lobby-ready', true);
+    await until(() => a.frame.started && b.frame.started);
     host.send('command', 'skip');
     await until(() => a.frame.match.reel === null && b.frame.match.reel === null);
     const start = structuredClone(a.frame.match.session.state);
@@ -98,6 +106,10 @@ test('two real WebSocket clients share one campaign, with assigned seats, a two-
     await until(() => recovered && a.frame.count === 2 && b.frame.count === 2);
     assert.equal(b.frame.seat, 1);
     assert.equal(b.frame.match.session.state.fan.x, paused.session.state.fan.x);
+    assert.deepEqual(a.frame.ready, [false, false]);
+    host.send('lobby-ready', true);
+    guest.send('lobby-ready', true);
+    await until(() => a.frame.started && b.frame.started);
     // Ivo dashes straight toward the root planter. Both endpoints must see the same contact.
     const blockedAt = a.frame.match.session.state.seed.x;
     host.send('input', { ...neutral, x: 1, z: 0.18, dash: true });
@@ -211,7 +223,7 @@ test('a host can choose Nell and put her pane left for both clients', async () =
     const a = observe(host);
     await until(() => a.frame?.count === 1);
     assert.deepEqual(a.frame, {
-      match: newMatch(), seat: 1, leftGardener: 1, count: 1, paused: false, actions: [false, false],
+      match: newMatch(), seat: 1, leftGardener: 1, count: 1, ready: [false, false], started: false, paused: false, actions: [false, false],
     });
     const guest = await new Client(url).joinById(host.roomId, { gardener: 1 });
     rooms.push(guest);
@@ -219,6 +231,14 @@ test('a host can choose Nell and put her pane left for both clients', async () =
     await until(() => a.frame?.count === 2 && b.frame?.count === 2);
     assert.deepEqual([a.frame.seat, b.frame.seat], [1, 0]);
     assert.deepEqual([a.frame.leftGardener, b.frame.leftGardener], [1, 1]);
+    host.send('lobby-ready', true);
+    await until(() => a.frame.ready[a.frame.seat]);
+    assert.equal(a.frame.started, false);
+    host.send('command', 'skip');
+    await wait(70);
+    assert.deepEqual(a.frame.match, newMatch());
+    guest.send('lobby-ready', true);
+    await until(() => a.frame.started && b.frame.started);
     host.send('command', 'skip');
     await until(() => a.frame.match.reel === null);
     const before = a.frame.match.session.state;
@@ -227,6 +247,46 @@ test('a host can choose Nell and put her pane left for both clients', async () =
     assert.deepEqual(a.frame.match.session.state.seed, before.seed);
   } finally {
     await Promise.allSettled(rooms.map((room) => room.leave()));
+    await server.gracefullyShutdown(false);
+  }
+});
+
+test('quick match pairs only searching teams and keeps a started game out of the queue', async () => {
+  const server = createServer(fileURLToPath(new URL('../src/ui/index.html', import.meta.url)), ':memory:');
+  await server.listen(0, '127.0.0.1');
+  const url = 'http://127.0.0.1:' + server.transport.server.address().port;
+  const rooms = new Set();
+  async function search() {
+    const room = await new Client(url).joinOrCreate('garden-quick');
+    rooms.add(room);
+    return { room, state: observe(room) };
+  }
+  try {
+    const privateRoom = await new Client(url).create('greenhouse');
+    rooms.add(privateRoom);
+    const a = await search(), b = await search();
+    assert.notEqual(privateRoom.roomId, a.room.roomId);
+    assert.equal(a.room.roomId, b.room.roomId);
+    await until(() => a.state.frame?.count === 2 && b.state.frame?.count === 2);
+    a.room.send('lobby-ready', true);
+    await until(() => b.state.frame.ready[0]);
+    a.room.send('lobby-ready', false);
+    await until(() => !b.state.frame.ready[0]);
+    a.room.send('lobby-ready', true);
+    b.room.send('lobby-ready', true);
+    await until(() => a.state.frame.started);
+    await b.room.leave();
+    rooms.delete(b.room);
+    await until(() => a.state.frame.count === 1);
+    assert.deepEqual(a.state.frame.ready, [false, false]);
+    const c = await search();
+    assert.notEqual(c.room.roomId, a.room.roomId);
+    await c.room.leave();
+    rooms.delete(c.room);
+    const d = await search();
+    assert.notEqual(d.room.roomId, c.room.roomId);
+  } finally {
+    await Promise.allSettled([...rooms].map(room => room.leave()));
     await server.gracefullyShutdown(false);
   }
 });

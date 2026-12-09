@@ -53,6 +53,8 @@ test('the final shared action records one server-timed result for both clients a
     rooms.push(await new Client(url).joinById(rooms[0].roomId));
     rooms.forEach((room, i) => { room.onMessage('frame', f => { frames[i] = f; }); room.send('ready'); });
     await until(() => frames[1]?.count === 2);
+    rooms.forEach(room => room.send('lobby-ready', true));
+    await until(() => frames.every(f => f.started));
     const authoritative = matchMaker.getLocalRoomById(rooms[0].roomId);
     assert.equal(authoritative.runTicks, 0, 'opening film is free');
     rooms[0].send('command', 'skip');

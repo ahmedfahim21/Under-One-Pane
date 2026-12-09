@@ -2,7 +2,7 @@ import type { Match } from '../campaign/match.ts';
 import type { GardenerId } from '../input/seats.ts';
 export type Seat = GardenerId;
 export type Standing = { place: number; team: string; timeMs: number };
-export type Frame = { match: Match; finish?: Standing; seat: Seat; leftGardener: Seat; count: number; paused: boolean; actions: [boolean, boolean] };
+export type Frame = { match: Match; finish?: Standing; seat: Seat; leftGardener: Seat; count: number; ready: [boolean, boolean]; started: boolean; paused: boolean; actions: [boolean, boolean] };
 export type Intent = { x: number; z: number; action: boolean; jump: boolean; dash: boolean; toolZ?: number };
 export function validIntent(v: unknown): v is Intent {
   if (!v || typeof v !== 'object') return false;

@@ -14,9 +14,11 @@ export function createServer(game: string, database: string) {
       app.get('/health', (_req, res) => res.json({ status: 'ok' }));
     },
   });
-  server.define('greenhouse', class extends Greenhouse {
+  class HostedGreenhouse extends Greenhouse {
     protected leaderboard = board;
-  });
+  }
+  server.define('greenhouse', HostedGreenhouse);
+  server.define('garden-quick', HostedGreenhouse);
   server.onShutdown(() => board.close());
   return server;
 }
