@@ -12,5 +12,5 @@ export function assetPack(entries) {
   }
   const bytes = Buffer.concat(entries.map(([, data]) => data), size);
   const name = createHash('sha256').update(bytes).digest('hex').slice(0, 16) + '.pack';
-  return { name, bytes, manifest: { url: '/assets/' + name, size, entries: index } };
+  return { name, bytes, manifest: { url: 'assets/' + name, size, entries: index } };
 }

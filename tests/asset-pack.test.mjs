@@ -21,7 +21,7 @@ test('the build packs assets back to back under a content-hashed name', () => {
   assert.match(pack.name, /^[0-9a-f]{16}\.pack$/);
   assert.equal(pack.bytes.toString(), 'dingwheels');
   assert.deepEqual(pack.manifest, {
-    url: '/assets/' + pack.name,
+    url: 'assets/' + pack.name,
     size: 10,
     entries: { 'audio-bell': [0, 4], 'model-cart': [4, 6] },
   });

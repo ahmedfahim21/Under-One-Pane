@@ -96,18 +96,24 @@ const output = template
     '<!-- SCRIPT -->',
     () => `<script>${result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`,
   );
-const outputPath = process.argv.slice(2).find((argument) => argument !== '--');
-const destination = outputPath ? resolve(outputPath) : fileURLToPath(new URL('dist/stormglass.html', here));
+const outputPath = process.argv.slice(2).find((argument) => !argument.startsWith('--'));
+const destination = outputPath ? resolve(outputPath) : fileURLToPath(new URL('dist/index.html', here));
+// --server=<url> builds static files for another host, which play online through that server. No
+// server fills their share slot or picks the phone page, so the game page covers phones by itself.
+const publicServer = process.argv.find((argument) => argument.startsWith('--server='))?.slice('--server='.length);
+const entryPage = publicServer === undefined ? output : output
+  .replace('<!-- SHARE -->\n', '')
+  .replace('<html lang="en">', `<html lang="en" data-server="${new URL('/', publicServer).href}">`);
 const uiDirectory = resolve(dirname(destination), 'ui');
 const packDirectory = resolve(dirname(destination), 'assets');
 await rm(packDirectory, { recursive: true, force: true });
 await Promise.all([mkdir(uiDirectory, { recursive: true }), mkdir(packDirectory, { recursive: true })]);
 await Promise.all([
-  writeFile(destination, output),
+  writeFile(destination, entryPage),
   writeFile(resolve(packDirectory, pack.name), pack.bytes),
   writeFile(resolve(uiDirectory, 'theme.css'), theme.replace(/FONT_(SERIF|ITALIC|SANS)/g, token => hostedFonts[token])),
   ...Object.values(hostedFonts).map(async name => writeFile(resolve(uiDirectory, name), await load('assets/type/' + name))),
-  writeFile(resolve(dirname(destination), 'handoff.html'), handoff),
+  ...(publicServer === undefined ? [writeFile(resolve(dirname(destination), 'handoff.html'), handoff)] : []),
   ...['share-card.jpg', 'apple-touch-icon.png'].map(async (name) => writeFile(resolve(dirname(destination), name), await load('assets/brand/' + name))),
   writeFile(resolve(dirname(destination), 'privacy.html'), noticePage('Privacy', '<h1>Privacy</h1>' + privacy, 'What Under One Pane stores on your device and on its server, and how to have it removed.')),
   writeFile(resolve(dirname(destination), 'consent.html'), noticePage('Voice consent', '<h1>Voice consent</h1>' + consent, 'How optional voice chat works in Under One Pane and what each player agrees to before it starts.')),

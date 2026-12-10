@@ -62,7 +62,7 @@ export function createServer(game: string, database: string, statsPassword = pro
         });
       });
       for (const page of ['privacy', 'consent']) {
-        app.get('/' + page, (_req, res) => res.sendFile(join(dirname(game), page + '.html')));
+        app.get(['/' + page, '/' + page + '.html'], (_req, res) => res.sendFile(join(dirname(game), page + '.html')));
       }
       app.get('/share-card.jpg', (_req, res) => res.sendFile(join(dirname(game), 'share-card.jpg'), { maxAge: '1d' }));
       app.get('/apple-touch-icon.png', (_req, res) => res.sendFile(join(dirname(game), 'apple-touch-icon.png'), { maxAge: '7d' }));

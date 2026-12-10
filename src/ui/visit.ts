@@ -1,6 +1,8 @@
+import { serverUrl } from '../online/address.ts';
+
 // Counting beacons for the game's own server. No cookies or identifiers are sent.
 function beacon(path: string, body?: string) {
-  const sent = navigator.sendBeacon(path, body === undefined ? undefined : new Blob([body], { type: 'application/json' }));
+  const sent = navigator.sendBeacon(serverUrl(path), body === undefined ? undefined : new Blob([body], { type: 'application/json' }));
   if (!sent) console.warn('Under One Pane could not queue a usage count for ' + path);
 }
 

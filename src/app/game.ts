@@ -1,4 +1,5 @@
 import { seatDevices, seatOrderKey, gardenerIndex, keyboardHint, splitPane, type GardenerId } from '../input/seats.ts';
+import { serverUrl } from '../online/address.ts';
 import { seatSetup, padName } from '../ui/seat-setup.ts';
 import { deviceArt } from '../ui/device-art.ts';
 import { controlsPage } from '../ui/controls-sheet.ts';
@@ -201,7 +202,7 @@ async function postLocalTimes(run: RunClock, mark: RunMark) {
   if (mark.campaign !== undefined) parts.push(['campaign', mark.campaign]);
   const places: number[] = [];
   for (const [part, timeMs] of parts) {
-    const response = await fetch('/api/local-times', {
+    const response = await fetch(serverUrl('/api/local-times'), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ runId: run.runId, team, part, timeMs }),

@@ -1,4 +1,5 @@
 import { invitationLink, shareControls } from './share-link.ts';
+import { gameAddress } from '../online/address.ts';
 import { get } from './elements.ts';
 import { reportVisit } from './visit.ts';
 
@@ -27,7 +28,7 @@ export function showHandoff() {
   trailer();
   const room = new URL(location.href).searchParams.get('room');
   const field = get<HTMLInputElement>('handoff-link');
-  field.value = invitationLink(location.href, room);
+  field.value = invitationLink(gameAddress(), room);
   if (room) {
     get('handoff-title').textContent = 'Take your invitation to a computer';
     get('handoff-copy').textContent = 'Send yourself this room link, then open it on a laptop or desktop with a keyboard or controller. Your friend can keep the room open while you switch.';

@@ -2,6 +2,7 @@ import { Client, type Room } from '@colyseus/sdk';
 import { callouts, type Callout, type Frame, type Intent, type Seat } from './protocol.ts';
 import { renderPoses } from './interpolate.ts';
 import { invitationLink, shareControls } from '../ui/share-link.ts';
+import { gameAddress, serverUrl } from './address.ts';
 import { voiceChat } from './voice.ts';
 import { get } from '../ui/elements.ts';
 import type { Invitation } from './protocol.ts';
@@ -153,7 +154,7 @@ export function onlineLobby(onFrame: (frame: Frame) => void, onExit: (reason: st
   }
   async function checkInvite(id: string) {
     try {
-      const response = await fetch('/api/rooms/' + encodeURIComponent(id), { cache: 'no-store' });
+      const response = await fetch(serverUrl('/api/rooms/' + encodeURIComponent(id)), { cache: 'no-store' });
       if (response.status === 404) inviteCheck = 'closed';
       else if (!response.ok) throw new Error('HTTP ' + response.status);
       else {
@@ -201,7 +202,7 @@ export function onlineLobby(onFrame: (frame: Frame) => void, onExit: (reason: st
     sync();
     status.textContent = quick ? 'Looking for a partner…' : mode === 'invite' ? 'Opening your room…' : 'Joining your friend…';
     try {
-      const client = new Client(location.origin);
+      const client = new Client(new URL(gameAddress()).origin);
       const current = mode === 'invite' ? await client.create('greenhouse', { gardener: preferredGardener, team: get<HTMLInputElement>('team-name').value.trim() })
         : quick ? await client.joinOrCreate('garden-quick') : await client.joinById(normalizeRoomCode(code.value));
       if (ticket !== attempt) { await current.leave(); return; }
@@ -210,9 +211,9 @@ export function onlineLobby(onFrame: (frame: Frame) => void, onExit: (reason: st
       status.textContent = '';
       voice.attach(current);
       current.reconnection.minUptime = 0;
-      address.value = invitationLink(location.href, current.roomId);
+      address.value = invitationLink(gameAddress(), current.roomId);
       get('invite-code').textContent = current.roomId;
-      get('local-invite-note').hidden = !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+      get('local-invite-note').hidden = !['localhost', '127.0.0.1', '[::1]'].includes(new URL(gameAddress()).hostname);
       current.onLeave(() => {
         if (room === current) clear(leaving ? '' : 'Room closed. Open a new room to play again.');
       });
