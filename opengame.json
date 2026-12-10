@@ -1,0 +1,18 @@
+{
+  "$schema": "https://opengame.io/schema/opengame.json",
+  "title": "Under One Pane",
+  "tagline": "auto",
+  "description": "A two-player co-op adventure across stormy rooftops. Grow vine bridges, steer runaway carts and dive beneath the palm house to get the last seeds on the block home before the storm. Play split screen on one keyboard, or online with a friend.",
+  "genre": "action-adventure",
+  "kind": "game",
+  "build": {
+    "command": "pnpm run package",
+    "output": "release/site"
+  },
+  "controls": "auto",
+  "players": {
+    "mode": "private",
+    "min": 2,
+    "max": 2
+  }
+}

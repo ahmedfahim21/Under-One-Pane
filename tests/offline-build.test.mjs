@@ -183,6 +183,7 @@ test('the static package runs from any folder of another host and plays online t
     assert.deepEqual((await readdir(directory)).sort(), ['apple-touch-icon.png', 'assets', 'consent.html', 'index.html', 'privacy.html', 'share-card.jpg', 'ui']);
     const html = await readFile(join(directory, 'index.html'), 'utf8');
     assert.match(html, /^<!doctype html>\s*<html lang="en" data-server="https:\/\/game\.example\/">/);
+    assert.doesNotMatch(html, /http:\/\/(?!www\.w3\.org|localhost)[a-z0-9.-]+\.[a-z]{2,}/, 'hosts refuse insecure addresses');
     // Addresses starting at the host's root would miss a game uploaded into a folder.
     for (const name of ['index.html', 'privacy.html', 'consent.html']) {
       const page = (await readFile(join(directory, name), 'utf8')).replace(/<script>[^]*?<\/script>/g, '');

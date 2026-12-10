@@ -58,7 +58,8 @@ const [serif, italic, sans, serifLicense, sansLicense] = await Promise.all([
   load('assets/type/old-standard.ttf'),
   load('assets/type/old-standard-italic.ttf'),
   load('assets/type/archivo-narrow.ttf'),
-  load('assets/type/old-standard-license.txt', 'utf8'),
+  // Hosts that scan for insecure addresses read the license's link as one.
+  load('assets/type/old-standard-license.txt', 'utf8').then((text) => text.replace('http://scripts.sil.org', 'https://scripts.sil.org')),
   load('assets/type/archivo-narrow-license.txt', 'utf8'),
 ]);
 const paintings = {

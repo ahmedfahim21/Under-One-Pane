@@ -24,3 +24,4 @@ assets/audio/masters/
 !/assets/library/structures/braced-square-frame.glb
 
 /data/
+.opengame/

@@ -9,6 +9,12 @@ export const trailerEmbed = (id: string) =>
   'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0';
 
 function trailer() {
+  // Sites that host the static package can forbid embedded players.
+  if (document.documentElement.dataset.server) {
+    get('trailer').remove();
+    document.querySelector('.trailer-note')!.remove();
+    return;
+  }
   const play = get<HTMLButtonElement>('trailer-play');
   play.onclick = () => {
     const frame = document.createElement('iframe');
