@@ -22,18 +22,20 @@ test('phone handoff keeps only the room and preserves case and encoding', () => 
 
 test('handset requests receive the small entry page and can read both notices without loading the game', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'pane-entry-'));
-  const pages = ['stormglass', 'handoff', 'privacy', 'consent'];
+  const pages = ['index', 'handoff', 'privacy', 'consent'];
   await Promise.all(pages.map(page => writeFile(join(dir, page + '.html'), '<title>' + page + '</title>')));
-  const server = createServer(join(dir, 'stormglass.html'), ':memory:');
+  const server = createServer(join(dir, 'index.html'), ':memory:');
   await server.listen(0, '127.0.0.1');
   const base = 'http://127.0.0.1:' + server.transport.server.address().port;
   try {
     for (const [path, headers, page] of [
       ['/?room=AbC', { 'User-Agent': 'iPhone' }, 'handoff'],
       ['/?room=AbC', { 'Sec-CH-UA-Mobile': '?1' }, 'handoff'],
-      ['/?room=AbC', { 'Sec-CH-UA-Mobile': '?0' }, 'stormglass'],
+      ['/?room=AbC', { 'Sec-CH-UA-Mobile': '?0' }, 'index'],
       ['/privacy', { 'User-Agent': 'iPhone' }, 'privacy'],
       ['/consent', { 'User-Agent': 'iPhone' }, 'consent'],
+      ['/privacy.html', {}, 'privacy'],
+      ['/consent.html', {}, 'consent'],
     ]) {
       const response = await fetch(base + path, { headers });
       assert.equal(response.status, 200);
@@ -43,6 +45,24 @@ test('handset requests receive the small entry page and can read both notices wi
   } finally {
     await server.gracefullyShutdown(false);
     await rm(dir, { recursive: true });
+  }
+});
+
+test('game requests and invitations go to the page’s own site, or to the server a static package names', async () => {
+  const { gameAddress, serverUrl } = await import('../src/online/address.ts');
+  const saved = ['document', 'location'].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+  const page = (href, dataset) => {
+    Object.defineProperty(globalThis, 'location', { configurable: true, value: { href } });
+    Object.defineProperty(globalThis, 'document', { configurable: true, value: { documentElement: { dataset } } });
+    return [serverUrl('/api/leaderboard'), invitationLink(gameAddress(), 'KXP-M4Q')];
+  };
+  try {
+    assert.deepEqual(page('https://own.example/?utm_source=x', {}),
+      ['https://own.example/api/leaderboard', 'https://own.example/?room=KXP-M4Q']);
+    assert.deepEqual(page('https://host.example/uploads/42/index.html?frame=1', { server: 'https://game.example/' }),
+      ['https://game.example/api/leaderboard', 'https://game.example/?room=KXP-M4Q']);
+  } finally {
+    for (const [key, descriptor] of saved) descriptor ? Object.defineProperty(globalThis, key, descriptor) : delete globalThis[key];
   }
 });
 
@@ -99,10 +119,10 @@ test('room codes are short, unambiguous and forgiving to type', () => {
 
 test('entry pages fill their share slot, so a pasted invitation names the team and the open seat', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'pane-share-'));
-  await writeFile(join(dir, 'stormglass.html'), '<head><title>game</title><!-- SHARE --></head><body>game</body>');
+  await writeFile(join(dir, 'index.html'), '<head><title>game</title><!-- SHARE --></head><body>game</body>');
   await writeFile(join(dir, 'handoff.html'), '<head><title>phone</title><!-- SHARE --></head><body>phone</body>');
   await writeFile(join(dir, 'share-card.jpg'), 'card');
-  const server = createServer(join(dir, 'stormglass.html'), ':memory:');
+  const server = createServer(join(dir, 'index.html'), ':memory:');
   await server.listen(0, '127.0.0.1');
   const base = 'http://127.0.0.1:' + server.transport.server.address().port;
   const meta = (html, name) => html.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)">`))?.[1];
@@ -175,16 +195,16 @@ test('only the notice pages carry notice links, and the phone handoff carries no
   assert.ok(!fillVisitorPage(slotted, 'mark.svg', { title: 'Privacy', body: '', links: true }).includes('<!-- SHARE -->'), 'notice pages drop it');
   assert.equal(fillVisitorPage(slotted, 'mark.svg', { title: 'Privacy', body: '', description: 'Data & "you"' }).indexOf('<meta name="description" content="Data &#38; &#34;you&#34;">'), 0);
   const notice = fillVisitorPage(template, 'mark.svg', { title: 'Privacy', body: '<h1>Privacy</h1>', links: true });
-  assert.equal(notice, '<title>Privacy</title><img src="mark.svg"><h1>Privacy</h1><nav id="page-links"><a href="/privacy">Privacy</a><a href="/consent">Voice consent</a></nav>');
+  assert.equal(notice, '<title>Privacy</title><img src="mark.svg"><h1>Privacy</h1><nav id="page-links"><a href="privacy.html">Privacy</a><a href="consent.html">Voice consent</a></nav>');
 });
 
 test('hashed asset packs are served for a year and other asset paths are not found', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'pane-pack-'));
-  await writeFile(join(dir, 'stormglass.html'), '<title>stormglass</title>');
+  await writeFile(join(dir, 'index.html'), '<title>stormglass</title>');
   await mkdir(join(dir, 'assets'));
   await writeFile(join(dir, 'assets', '0123456789abcdef.pack'), Buffer.from([1, 2, 3, 4]));
   await writeFile(join(dir, 'secret.txt'), 'private');
-  const server = createServer(join(dir, 'stormglass.html'), ':memory:');
+  const server = createServer(join(dir, 'index.html'), ':memory:');
   await server.listen(0, '127.0.0.1');
   const base = 'http://127.0.0.1:' + server.transport.server.address().port;
   try {

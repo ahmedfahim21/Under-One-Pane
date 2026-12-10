@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -11,7 +11,7 @@ import { Script } from 'node:vm';
 test('the build ships the GLBs, surfaces and sound bank in one hashed pack beside a small page', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'stormglass-'));
   try {
-    const file = join(directory, 'stormglass.html');
+    const file = join(directory, 'index.html');
     await promisify(execFile)(process.execPath, [
       fileURLToPath(new URL('../scripts/build.mjs', import.meta.url)),
       file,
@@ -20,16 +20,16 @@ test('the build ships the GLBs, surfaces and sound bank in one hashed pack besid
     assert.ok(html.includes('<title>Under One Pane</title>'));
     // Each entry page has exactly one share slot for the server to fill; notice pages have none.
     const slots = async (name) => (await readFile(join(directory, name), 'utf8')).split('<!-- SHARE -->').length - 1;
-    assert.deepEqual([await slots('stormglass.html'), await slots('handoff.html'), await slots('privacy.html'), await slots('consent.html')], [1, 1, 0, 0]);
+    assert.deepEqual([await slots('index.html'), await slots('handoff.html'), await slots('privacy.html'), await slots('consent.html')], [1, 1, 0, 0]);
     assert.ok(html.indexOf('<!-- SHARE -->') < html.indexOf('<style'), 'link previews read only the start of the page');
     for (const name of ['share-card.jpg', 'apple-touch-icon.png'])
       assert.deepEqual(await readFile(join(directory, name)), await readFile(new URL('../assets/brand/' + name, import.meta.url)));
     // Every page names its colours and home-screen icon; the notice pages describe themselves.
-    for (const name of ['stormglass.html', 'handoff.html', 'privacy.html', 'consent.html']) {
+    for (const name of ['index.html', 'handoff.html', 'privacy.html', 'consent.html']) {
       const page = await readFile(join(directory, name), 'utf8');
       const head = page.slice(0, page.indexOf('<style'));
       assert.match(head, /<meta name="theme-color" content="#0a1218">/, name);
-      assert.match(head, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png">/, name);
+      assert.match(head, /<link rel="apple-touch-icon" href="apple-touch-icon\.png">/, name);
     }
     assert.match(await readFile(join(directory, 'privacy.html'), 'utf8'), /<meta name="description" content="What Under One Pane stores on your device/);
     assert.match(await readFile(join(directory, 'consent.html'), 'utf8'), /<meta name="description" content="How optional voice chat works/);
@@ -45,7 +45,7 @@ test('the build ships the GLBs, surfaces and sound bank in one hashed pack besid
     assert.match(markup, /<button type="button" id="trailer-play">/);
     assert.doesNotMatch(markup, /<iframe|youtube[-\w]*\.com|ytimg/i);
     assert.match(markup, /plays from YouTube once you press play/);
-    assert.match(markup, /url\(\/share-card\.jpg\)/);
+    assert.match(markup, /url\(share-card\.jpg\)/);
     // #online stays unhidden inside its page, so lobby layout rules must also require the page to be open.
     for (const rule of html.match(/:has\([^{]*#online[^{]*\{/g) ?? []) assert.match(rule, /#page-network:not\(\[hidden\]\)/, rule);
     const menu = html.slice(html.indexOf('<section class="front-menu"'), html.indexOf('</main>'));
@@ -82,7 +82,7 @@ test('the build ships the GLBs, surfaces and sound bank in one hashed pack besid
     assert.doesNotMatch(html, /type="application\/octet-stream"|type="audio\/mpeg"/);
     assert.ok(Buffer.byteLength(html) < 8e6, 'page stays small: ' + Buffer.byteLength(html));
     const manifest = JSON.parse(html.match(/<script type="application\/json" id="asset-manifest">([^<]+)<\/script>/)[1]);
-    assert.match(manifest.url, /^\/assets\/[0-9a-f]{16}\.pack$/);
+    assert.match(manifest.url, /^assets\/[0-9a-f]{16}\.pack$/);
     const pack = await readFile(join(directory, manifest.url));
     assert.equal(pack.length, manifest.size);
     const assetIds = Object.keys(manifest.entries);
@@ -169,5 +169,30 @@ test('the build ships the GLBs, surfaces and sound bank in one hashed pack besid
     assert.doesNotThrow(() => new Script(script[1]));
   } finally {
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('the static package runs from any folder of another host and plays online through the public server', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'pane-static-'));
+  try {
+    await promisify(execFile)(process.execPath, [
+      fileURLToPath(new URL('../scripts/build.mjs', import.meta.url)),
+      join(directory, 'index.html'),
+      '--server=https://game.example',
+    ]);
+    assert.deepEqual((await readdir(directory)).sort(), ['apple-touch-icon.png', 'assets', 'consent.html', 'index.html', 'privacy.html', 'share-card.jpg', 'ui']);
+    const html = await readFile(join(directory, 'index.html'), 'utf8');
+    assert.match(html, /^<!doctype html>\s*<html lang="en" data-server="https:\/\/game\.example\/">/);
+    // Addresses starting at the host's root would miss a game uploaded into a folder.
+    for (const name of ['index.html', 'privacy.html', 'consent.html']) {
+      const page = (await readFile(join(directory, name), 'utf8')).replace(/<script>[^]*?<\/script>/g, '');
+      assert.doesNotMatch(page, /(?:href|src)="\/|url\(\//, name);
+      assert.ok(!page.includes('<!-- SHARE -->'), name);
+      for (const [, path] of page.matchAll(/(?:href|src)="([^"#:]+)"/g)) await readFile(join(directory, path));
+    }
+    const manifest = JSON.parse(html.match(/id="asset-manifest">([^<]+)<\/script>/)[1]);
+    assert.deepEqual(await readdir(join(directory, 'assets')), [manifest.url.replace('assets/', '')]);
+  } finally {
+    await rm(directory, { recursive: true });
   }
 });

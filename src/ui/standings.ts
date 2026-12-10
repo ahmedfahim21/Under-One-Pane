@@ -1,4 +1,5 @@
 import { get } from './elements.ts';
+import { serverUrl } from '../online/address.ts';
 import { clockTime } from '../campaign/run-clock.ts';
 import type { Board, BoardMode, Boards } from '../online/protocol.ts';
 
@@ -48,7 +49,7 @@ export async function loadStandings() {
   render();
   status.textContent = 'Loading team times…';
   try {
-    const response = await fetch('/api/leaderboard', { cache: 'no-store' });
+    const response = await fetch(serverUrl('/api/leaderboard'), { cache: 'no-store' });
     if (!response.ok) throw new Error('HTTP ' + response.status);
     boards = (await response.json()) as Boards;
     render();

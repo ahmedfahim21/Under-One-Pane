@@ -2,7 +2,7 @@ import { createServer } from './game.ts';
 import { fileURLToPath } from 'node:url';
 import { access } from 'node:fs/promises';
 
-const game = fileURLToPath(new URL('../dist/stormglass.html', import.meta.url));
+const game = fileURLToPath(new URL('../dist/index.html', import.meta.url));
 await access(game);
 const server = createServer(game, process.env.LEADERBOARD_PATH || 'data/leaderboard.sqlite');
 const port = Number(process.env.PORT || 2567);
