@@ -1,7 +1,7 @@
-import { siGithub, siGithubsponsors, siX } from 'simple-icons';
+import { siGithub, siX } from 'simple-icons';
 
 // Brand marks for the maker's links, from Simple Icons. Each link carries its own aria-label.
-export const logos = { github: siGithub, x: siX, sponsor: siGithubsponsors } as const;
+export const logos = { github: siGithub, x: siX } as const;
 
 export function logoSvg(key: string) {
   const icon = logos[key as keyof typeof logos];

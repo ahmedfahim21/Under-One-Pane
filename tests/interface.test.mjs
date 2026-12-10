@@ -34,7 +34,7 @@ test('the stylesheet draws every colour and font size from the design tokens', a
   const [theme, game, visitor] = await Promise.all(['theme.css', 'style.css', 'visitor.html'].map(name =>
     readFile(new URL('../src/ui/' + name, import.meta.url), 'utf8')));
   const css = theme + game + visitor.split('<style>')[1].split('</style>')[0];
-  assert.match(visitor, /href="\/ui\/theme\.css"/);
+  assert.match(visitor, /href="ui\/theme\.css"/);
   assert.doesNotMatch(game + visitor, /--brass-hi\s*:/);
   const start = css.indexOf(':root{'),
     end = css.indexOf('\n}', start);
@@ -271,9 +271,9 @@ test('the maker links open safely in the credits and on the end card', async () 
     'https://ahmedfahim.dev/',
     'https://github.com/ahmedfahim21',
     'https://x.com/ahmedfahim21_',
-    'https://github.com/sponsors/ahmedfahim21',
   ])
     assert.equal(hrefs.filter((h) => h === href).length, 2, href);
+  assert.doesNotMatch(html, /sponsor|donat/i, 'no donation links');
   for (const [, , attrs] of links) {
     assert.match(attrs, /target="_blank"/);
     assert.match(attrs, /rel="noopener"/);
@@ -289,7 +289,7 @@ import { logoSvg, logos } from '../src/ui/logos.ts';
 test('every maker logo link names a known mark and has its own label', async () => {
   const html = await readFile(new URL('../src/ui/index.html', import.meta.url), 'utf8');
   const marked = [...html.matchAll(/<a [^>]*data-logo="([^"]+)"[^>]*>/g)];
-  assert.equal(marked.length, 6, 'GitHub, X and Sponsors in the credits and ending');
+  assert.equal(marked.length, 4, 'GitHub and X in the credits and ending');
   for (const [tag, key] of marked) {
     assert.ok(key in logos, key);
     assert.match(tag, /aria-label="[^"]+"/);
@@ -297,7 +297,6 @@ test('every maker logo link names a known mark and has its own label', async () 
   }
   assert.equal(logos.github.title, 'GitHub');
   assert.equal(logos.x.title, 'X');
-  assert.equal(logos.sponsor.title, 'GitHub Sponsors');
   const svg = logoSvg('x');
   assert.match(svg, /^<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M[^"]+"\/><\/svg>$/);
   assert.ok(svg.includes(logos.x.path));
