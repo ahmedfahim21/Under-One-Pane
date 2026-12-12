@@ -7,6 +7,17 @@ const escape = (text: string) => text.replace(/[&<>"']/g, (c) => '&#' + c.charCo
 export const gameDescription = 'A two-player co-op adventure across stormy rooftops. Get the last seeds on the block home before the storm. Free in your browser, online or split screen.';
 const cardAlt = 'Under One Pane: two gardeners carry a crate of seeds past a lit palm house in the rain';
 
+// Use the same share slot as the two player pages without sending their inline assets.
+// Match preview fetchers specifically. In-app browsers still need the playable page or handoff.
+const previewAgent = /\b(?:Twitterbot|facebookexternalhit|Facebot|meta-externalfetcher|LinkedInBot|Discordbot|Slackbot(?:-LinkExpanding)?|TelegramBot|SkypeUriPreview|Pinterestbot|redditbot|Cardyb|Mastodon|Embedly)\b|^WhatsApp\b/i;
+const previewPage: [string, string] = [
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Under One Pane</title>',
+  '</head><body><h1>Under One Pane</h1><p>' + escape(gameDescription) + '</p></body></html>',
+];
+export function socialPreview(agent: string) {
+  return previewAgent.test(agent) ? previewPage : null;
+}
+
 export function shareTags(origin: string, room: string | null, invitation: Invitation | null, cardVersion: string) {
   const open = invitation?.open ?? null;
   const title = open === null ? 'Under One Pane: a two-player co-op adventure' : (invitation?.team ?? 'A friend') + ' saved you a seat';

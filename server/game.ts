@@ -11,7 +11,7 @@ import { browserEvents, openAnalytics, type GameEvent } from './analytics.ts';
 import { RequestError, clientAddress, rateLimit, readJson } from './http.ts';
 import { statsAuthorized, statsPage } from './stats-page.ts';
 import { teamName } from './team.ts';
-import { shareTags } from './share-tags.ts';
+import { shareTags, socialPreview } from './share-tags.ts';
 import type { Invitation } from '../src/online/protocol.ts';
 
 export function createServer(game: string, database: string, statsPassword = process.env.STATS_PASSWORD || '') {
@@ -64,13 +64,14 @@ export function createServer(game: string, database: string, statsPassword = pro
       for (const page of ['privacy', 'consent']) {
         app.get(['/' + page, '/' + page + '.html'], (_req, res) => res.sendFile(join(dirname(game), page + '.html')));
       }
-      app.get('/share-card.jpg', (_req, res) => res.sendFile(join(dirname(game), 'share-card.jpg'), { maxAge: '1d' }));
+      app.get('/share-card.jpg', (_req, res) => res.sendFile('share-card.jpg', { root: dirname(game), maxAge: '1d' }));
       app.get('/apple-touch-icon.png', (_req, res) => res.sendFile(join(dirname(game), 'apple-touch-icon.png'), { maxAge: '7d' }));
-      // Both entry pages carry a share slot, filled per request so a pasted invitation names its open seat.
+      // Fill the same share slot per request so a pasted invitation names its open seat.
       app.get('/', async (req, res) => {
         res.vary('User-Agent').vary('Sec-CH-UA-Mobile');
-        const phone = isPhone(req.get('User-Agent') || '', req.get('Sec-CH-UA-Mobile') === '?1');
-        const [before, after] = await page(phone ? join(dirname(game), 'handoff.html') : game);
+        const agent = req.get('User-Agent') || '';
+        const phone = isPhone(agent, req.get('Sec-CH-UA-Mobile') === '?1');
+        const [before, after] = socialPreview(agent) ?? await page(phone ? join(dirname(game), 'handoff.html') : game);
         const room = typeof req.query.room === 'string' ? req.query.room : null;
         const origin = (req.get('X-Forwarded-Proto') ?? req.protocol) + '://' + req.get('Host');
         const tags = after === undefined ? '' : shareTags(origin, room, room ? invitation(room) : null, await cardVersion());

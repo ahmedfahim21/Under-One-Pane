@@ -118,7 +118,8 @@ test('room codes are short, unambiguous and forgiving to type', () => {
 });
 
 test('entry pages fill their share slot, so a pasted invitation names the team and the open seat', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'pane-share-'));
+  // A checkout can be inside a hidden worktree folder. Its public image must still resolve.
+  const dir = await mkdtemp(join(tmpdir(), '.pane-share-'));
   await writeFile(join(dir, 'index.html'), '<head><title>game</title><!-- SHARE --></head><body>game</body>');
   await writeFile(join(dir, 'handoff.html'), '<head><title>phone</title><!-- SHARE --></head><body>phone</body>');
   await writeFile(join(dir, 'share-card.jpg'), 'card');
@@ -148,12 +149,48 @@ test('entry pages fill their share slot, so a pasted invitation names the team a
     assert.deepEqual([game['@type'], game.name, game.url, game.image, game.numberOfPlayers.value, game.isAccessibleForFree, game.offers.price],
       ['VideoGame', 'Under One Pane', secure + '/', secure + '/share-card.jpg', 2, true, 0]);
 
+    const tags = (html) => html.slice(html.indexOf('<link rel="canonical"'), html.indexOf('</head>'));
+    for (const agent of [
+      'Twitterbot/1.0', 'facebookexternalhit/1.1 (+https://www.facebook.com/externalhit_uatext.php)',
+      'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)',
+      'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)', 'LinkedInBot/1.0',
+      'WhatsApp/2.24.1 i', 'TelegramBot (like TwitterBot)', 'Bluesky Cardyb/1.1',
+    ]) {
+      const response = await fetch(base + '/', {
+        headers: { 'User-Agent': agent, 'X-Forwarded-Proto': 'https', 'Sec-CH-UA-Mobile': '?1' },
+      });
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('content-type'), /^text\/html; charset=utf-8$/i);
+      assert.match(response.headers.get('vary'), /User-Agent/i);
+      assert.match(response.headers.get('vary'), /Sec-CH-UA-Mobile/i);
+      assert.equal(response.headers.get('cache-control'), 'no-cache');
+      const preview = await response.text();
+      assert.ok(Buffer.byteLength(preview) < 8192, agent);
+      assert.match(preview, /^<!doctype html>.*<title>Under One Pane<\/title>.*<\/head>.*<\/html>$/s);
+      assert.equal(tags(preview), tags(plain), agent);
+      assert.doesNotMatch(preview, /<body>(game|phone)|<style|<script(?! type="application\/ld\+json")|data:image/);
+    }
+    for (const agent of ['Googlebot/2.1', 'Mozilla/5.0 Chrome/145 Safari/537.36', 'NotTwitterbot/1.0']) {
+      assert.equal(await (await fetch(base, { headers: { 'User-Agent': agent, 'X-Forwarded-Proto': 'https' } })).text(), plain);
+    }
+    const bot = { 'User-Agent': 'Twitterbot/1.0' };
+    const head = await fetch(base, { method: 'HEAD', headers: bot });
+    assert.equal(head.status, 200);
+    assert.ok(Number(head.headers.get('content-length')) > 0 && Number(head.headers.get('content-length')) < 8192);
+    assert.equal(await head.text(), '');
+    const image = await fetch(card.replace('https:', 'http:'), { headers: bot });
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get('content-type'), 'image/jpeg');
+    assert.equal(await image.text(), 'card');
+
     const host = await new Client(base).create('greenhouse', { gardener: 1, team: 'Tom & "Jo" <3' });
     rooms.push(host);
     assert.match(host.roomId, /^[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}$/);
     const lookup = async (id) => { const response = await fetch(base + '/api/rooms/' + id); return [response.status, await response.json()]; };
     assert.deepEqual(await lookup(host.roomId), [200, { team: 'Tom & "Jo" <3', open: 0 }]);
     const invited = await (await fetch(base + '/?room=' + host.roomId)).text();
+    const previewRoom = async () => (await fetch(base + '/?room=' + host.roomId, { headers: bot })).text();
+    assert.equal(tags(await previewRoom()), tags(invited));
     assert.equal(meta(invited, 'og:title'), 'Tom &#38; &#34;Jo&#34; &#60;3 saved you a seat');
     assert.equal(meta(invited, 'og:description'), 'Join your friend in Under One Pane, a two-player co-op adventure across the rooftops. Opens in your browser, nothing to install.');
     assert.equal(meta(invited, 'og:url'), base + '/?room=' + host.roomId);
@@ -174,6 +211,7 @@ test('entry pages fill their share slot, so a pasted invitation names the team a
     rooms.push(await new Client(base).joinById(host.roomId));
     assert.deepEqual(await lookup(host.roomId), [200, { team: 'Tom & "Jo" <3', open: null }], 'a full room offers no seat');
     const full = await (await fetch(base + '/?room=' + host.roomId)).text();
+    assert.equal(tags(await previewRoom()), tags(full));
     assert.equal(meta(full, 'og:title'), 'Under One Pane: a two-player co-op adventure');
     assert.equal(meta(full, 'og:url'), base + '/');
     assert.deepEqual(await lookup('ZZZ-ZZZ'), [404, { error: 'That room has closed.' }]);
