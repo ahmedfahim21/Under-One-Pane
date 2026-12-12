@@ -2,8 +2,41 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from 'three';
 import { lampRainAmount } from '../src/render/bridge.ts';
+import { livingSpan } from '../src/render/living-span.ts';
+import { newPuzzle, vinePoint, stemCount, stemRadius, stemWidthScale } from '../src/campaign/bridge/crossing.ts';
 import { bridgeLeafGeometry, openBridgeLeaf } from '../src/render/garden.ts';
 import { mothWingbeat, silkWings } from '../src/render/silk-moth.ts';
+
+test('flowers mark a supported crossing and the stem follows its collision spine', () => {
+  const s = newPuzzle();
+  const span = livingSpan(new T.Group());
+  span.update(s, 0, .016, 0);
+  assert.equal(span.root.visible, false);
+  s.growth = 1;
+  span.update(s, 1, .016, 0);
+  assert.equal(span.root.visible, true);
+  assert.equal(span.petals.visible, false);
+  s.bend = 1;
+  s.blowing = true;
+  span.update(s, 2, 1, 1);
+  assert.equal(span.petals.visible, true);
+  const points = span.stem.geometry.getAttribute('position');
+  assert.ok(points.array.every(Number.isFinite));
+  const sides = points.count / (stemCount + 1);
+  for (let i = 0; i <= stemCount; i++) {
+    const p = vinePoint(s, i / stemCount);
+    assert.ok(Math.abs(points.getY(i * sides) - p.y - stemRadius * 1.12) < .03);
+    assert.ok(Math.abs(points.getZ(i * sides + sides / 4) - p.z - stemRadius * stemWidthScale) < .04);
+  }
+  const revision = points.version;
+  s.blowing = false;
+  span.update(s, 3, .016, 0);
+  assert.equal(span.petals.visible, false);
+  s.latched = true;
+  span.update(s, 4, 1, 0);
+  assert.equal(span.petals.visible, true);
+  assert.equal(points.version, revision);
+});
 
 test('vine leaves open from root to tip and turn in the fan without moving their attachment points', () => {
   const near = new T.Mesh(bridgeLeafGeometry()), far = new T.Object3D();

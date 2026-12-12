@@ -2,13 +2,12 @@ import { leafScale } from '../campaign/shutter/footholds.ts';
 import { fourthFloor } from './fourth-floor.ts';
 import { footprints } from '../core/solid.ts';
 import * as T from 'three';
-import { landmarks, newPuzzle, vinePoint, stemWidthScale } from '../campaign/bridge/crossing.ts';
+import { landmarks, newPuzzle, crossingBend } from '../campaign/bridge/crossing.ts';
 import { bumperScale, newCartRun } from '../campaign/freight/railway.ts';
 import { newShutterRun } from '../campaign/shutter/footholds.ts';
 import { gardener } from './actors.ts';
 import { seatMarker } from './seat-marker.ts';
 import {
-  asVector,
   bridgeWorld,
   exitRing,
   fanRing,
@@ -16,15 +15,10 @@ import {
   latch,
   latchLight,
   latchRing,
-  leaves,
   seedRing,
-  stems,
-  twist,
-  up,
-  vine,
 } from './bridge.ts';
 import { type Reel } from './cinematics.ts';
-import { openBridgeLeaf } from './garden.ts';
+import { livingSpan } from './living-span.ts';
 import { dressStage } from './dressing.ts';
 import { makeCartWorld } from './freight.ts';
 import { loadProp as readProp } from './models.ts';
@@ -147,7 +141,8 @@ export async function buildScenes(loaded: () => void, loadingSurfaces: () => voi
   });
   const branchTip = branch.clone(true);
   branchTip.scale.multiplyScalar(0.47);
-  vine.add(branchTip);
+  const span = livingSpan(branchTip);
+  bridgeWorld.add(span.root);
   loadingSurfaces();
   const surfaces = await loadSurfaces();
   loaded();
@@ -322,58 +317,23 @@ export async function buildScenes(loaded: () => void, loadingSurfaces: () => voi
     fanRing.visible = !state.latched;
     latchRing.visible = state.growth === 1 && !state.latched;
     exitRing.visible = state.latched;
-    latchLight.material.color.setHex(state.latched ? 0xabe18e : 0xf3ac65);
-    vine.visible = state.growth > 0.005;
-    if (vine.visible) {
-      branchTip.position.copy(asVector(vinePoint(state, 0.98)));
-      branchTip.rotation.z = 0.6 - state.bend;
-      stems.forEach((stem, i) => {
-        const a = asVector(vinePoint(state, i / stems.length));
-        const b = asVector(vinePoint(state, (i + 1) / stems.length));
-        const direction = b.clone().sub(a);
-        stem.position.copy(a).lerp(b, 0.5);
-        stem.quaternion.setFromUnitVectors(up, direction.clone().normalize());
-        stem.scale.set(1.12, direction.length() + 0.055, stemWidthScale);
-      });
-      const transform = new T.Object3D();
-      for (let strand = 0; strand < 3; strand++) {
-        let last = new T.Vector3();
-        for (let j = 0; j <= 36; j++) {
-          const t = j / 36,
-            angle = t * 24 + (strand * Math.PI * 2) / 3;
-          const point = asVector(vinePoint(state, t));
-          const curl = (0.075 + 0.095 * state.growth) * Math.sin(angle);
-          point.x -= curl * (1 - state.bend);
-          point.y += curl * state.bend;
-          point.z += Math.cos(angle) * 0.29;
-          if (j > 0) {
-            const delta = point.clone().sub(last);
-            transform.position.copy(last).lerp(point, 0.5);
-            transform.quaternion.setFromUnitVectors(up, delta.clone().normalize());
-            transform.scale.set(1, delta.length() + 0.045, 1);
-            transform.updateMatrix();
-            twist.setMatrixAt(strand * 36 + j - 1, transform.matrix);
-          }
-          last = point;
-        }
-      }
-      twist.instanceMatrix.needsUpdate = true;
-      leaves.forEach((leaf, i) => {
-        const index = (i + 2) / (leaves.length + 2);
-        const point = vinePoint(state, index);
-        const side = i % 2 ? 1 : -1;
-        leaf.position.set(
-          point.x + (1 - state.bend) * side * 0.21,
-          point.y,
-          point.z + side * 0.24,
-        );
-        openBridgeLeaf(leaf, index, side, state.growth, usingBridge ? rotorSpeed / 27 : 0, seconds);
-      });
-    }
+    const ready = state.latched || (state.blowing && state.bend >= crossingBend);
+    latchLight.material.color.setHex(ready ? 0xabe18e : 0xf3ac65);
+    latchLight.material.emissive.setHex(ready ? 0x6eaa4e : 0x914827);
+    latchRing.material.opacity = ready ? .82 + .17 * Math.sin(seconds * 5) : .4;
+    if (usingBridge) span.update(state, seconds, dt, rotorSpeed / 27);
     gusts.forEach((puff, i) => {
       puff.visible = state.blowing;
       if (!state.blowing) return;
       const t = (seconds * 1.45 + i * 0.079) % 1;
+      if (state.lifting) {
+        const spin = i * 2.4 + seconds * 7;
+        puff.position.set(state.seed.x + Math.cos(spin) * .46, state.seed.y - .85 + t * 1.54,
+          state.seed.z + Math.sin(spin) * .46);
+        puff.rotation.set(.3, -spin, 1.22);
+        return;
+      }
+      puff.rotation.set(0, 0, 0);
       puff.position.set(
         state.fan.x + 0.36 + t * 2.4,
         0.61 + 0.46 * t + Math.sin(i * 1.2 + seconds * 8) * 0.16,
