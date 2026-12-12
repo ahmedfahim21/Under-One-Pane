@@ -1,3 +1,4 @@
+import { crossingBend } from '../campaign/bridge/crossing.ts';
 import type { CampaignSession } from '../campaign/session.ts';
 import type { Chapter } from '../campaign/types.ts';
 
@@ -5,7 +6,7 @@ import type { Chapter } from '../campaign/types.ts';
 export function chapterMoment(s: Pick<CampaignSession, 'state' | 'cart' | 'shutter'>, chapter: Chapter) {
   return {
     growth: s.state.growth,
-    lowered: s.state.bend >= 0.972,
+    lowered: s.state.bend >= crossingBend,
     latched: s.state.latched,
     bumpers: s.cart.planted.filter(Boolean).length,
     crossings: s.cart.next,
