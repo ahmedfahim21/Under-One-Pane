@@ -2,12 +2,31 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { newTask } from '../src/ui/hud.ts';
+import { newTask, hintParts } from '../src/ui/hud.ts';
 import { markerLayer } from '../src/render/seat-marker.ts';
 import { reels } from '../src/campaign/films.ts';
 import { POOL, alive, glow, newMote, seedBurst, stepMote } from '../src/render/motes.ts';
 import { punch } from '../src/render/lens.ts';
 import { chapters } from '../src/ui/title-card.ts';
+
+test('rescue prompts track the assigned tool and jump even when their labels change', () => {
+  const prompt = 'Nell · Keep K / X held. Tap L / A to catch Ivo!';
+  for (const [pad, labels, action, jump] of [
+    [false, { K: 'Left Shift', L: 'A' }, 'Left Shift', 'A'],
+    [true, { RT: 'RB', A: 'Y' }, 'RB', 'Y'],
+  ]) {
+    assert.deepEqual(hintParts(prompt, pad, key => labels[key]), [
+      { text: 'Keep ' }, { text: action, input: 'action' }, { text: ' held. Tap ' },
+      { text: jump, input: 'jump' }, { text: ' to catch Ivo!' },
+    ]);
+  }
+  const keys = hintParts('A missed note. Hold F / X and steer with A / D.', false, k => k);
+  assert.deepEqual(keys.filter(k => k.input), [
+    { text: 'F', input: 'action' }, { text: 'A / D', input: 'move' },
+  ]);
+  const pad = hintParts('Hold G / A and steer with WASD / stick.', true, k => k);
+  assert.deepEqual(pad.map(k => k.text).join(''), 'Hold A and steer with left stick.');
+});
 
 test('an objective animates for a new task, not for a counter ticking inside one', () => {
   assert.equal(newTask('Ring the all-clear · bar 3 / 24', 'Ring the all-clear · bar 4 / 24'), false);

@@ -38,6 +38,7 @@ export function titleCard(chapter: ChapterId) {
   letter(card.querySelector('h2')!, title);
   card.querySelector('.card-line')!.textContent = line;
   card.hidden = true;
+  card.classList.remove('dismissed');
   void card.offsetWidth;
   card.hidden = false;
 }
