@@ -1,6 +1,6 @@
 import * as T from 'three';
-import { innerEdge, landmarks, stemCount, stemRadius } from '../campaign/bridge/crossing.ts';
-import { bridgeLeafGeometry, plantBed } from './garden.ts';
+import { innerEdge, landmarks } from '../campaign/bridge/crossing.ts';
+import { plantBed } from './garden.ts';
 import { ball, box, cylinder, material, paint, palette, random, scene } from './scenery.ts';
 const rainGeometry = new T.BufferGeometry();
 const rainData = new Float32Array(550 * 6);
@@ -153,27 +153,6 @@ export const latchLight = ball(latch, 0.065, 0, 0.68, 0, material(0xf3ac65));
 const rootMark = cylinder(bridgeWorld, 0.33, 0.38, 0.045, -2.64, 0.015, 0, paint.soil);
 rootMark.scale.z = 1.12;
 
-export const vine = new T.Group();
-bridgeWorld.add(vine);
-vine.visible = false;
-export const stems = Array.from({ length: stemCount }, () =>
-  cylinder(vine, 0.22, stemRadius, 1, 0, 0, 0, paint.leaves),
-);
-const blade = bridgeLeafGeometry();
-const bladeMats = [0xa2b969, 0x778f58].map(color => new T.MeshStandardMaterial({
-  color, vertexColors: true, side: T.DoubleSide, roughness: .72,
-}));
-export const leaves = Array.from({ length: 16 }, (_, i) => {
-  const leaf = new T.Mesh(blade, bladeMats[i % 2]);
-  vine.add(leaf);
-  return leaf;
-});
-const vineSkin = material(0x3f5e34, 0.73);
-export const twist = new T.InstancedMesh(new T.CylinderGeometry(0.058, 0.063, 1, 7), vineSkin, 3 * 36);
-twist.frustumCulled = false;
-vine.add(twist);
-export const up = new T.Vector3(0, 1, 0);
-export const asVector = ({ x, y, z }: { x: number; y: number; z: number }) => new T.Vector3(x, y, z);
 export const gusts = Array.from({ length: 19 }, (_, i) => {
   const puff = ball(
     bridgeWorld,

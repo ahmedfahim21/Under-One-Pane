@@ -30,7 +30,9 @@ export function mechanismSounds() {
       change('drag', Number(engaged), 'mech-cart-brake', 1, '', 0.58);
     }
     if (!film && !s.travelling && !landing) {
-      if (s.chapter === 'cart') {
+      if (s.chapter === 'bridge') {
+        change('updraft', Number(s.state.lifting === true), 'dash', 1, '', 0.85);
+      } else if (s.chapter === 'cart') {
         rollingBrake(s.cart.speed, s.cart.fanAboard && s.cart.pause === 0 && !s.cart.won);
         change('faultStop', Number(s.cart.pause > 0), 'rail-safety-dogs', 1, '', 0.76);
         change('through', s.cart.next, 'rail-points-lock', 0, '', 0.78);

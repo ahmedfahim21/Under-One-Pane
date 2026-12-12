@@ -38,12 +38,15 @@ kbd{font:400 .86em/1 var(--sans);display:inline-block;min-width:1.7em;padding:.2
   --vignette:radial-gradient(ellipse 78% 84% at 50% 46%,transparent 50%,color-mix(in srgb,var(--ink-950) 56%,transparent));
   background:var(--vignette) left/50% 100% no-repeat,var(--vignette) right/50% 100% no-repeat}
 .filming .grade{background:var(--vignette)}
-.grade::after{content:"";position:absolute;inset:-128px;background:var(--grain,none);opacity:.6;animation:grain .48s steps(1) infinite}
+.grade::after{content:"";position:absolute;inset:-128px;background:var(--grain,none);opacity:.21;animation:grain .48s steps(1) infinite}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-37px,21px)}40%{transform:translate(53px,-44px)}60%{transform:translate(-18px,61px)}80%{transform:translate(29px,-12px)}}
 
 /* Chapter title card: plays once as a chapter opens, over a soft centre veil */
 #title-card{position:absolute;inset:0;z-index:var(--z-film);display:grid;place-content:center;justify-items:center;gap:var(--space-3);text-align:center;pointer-events:none;
   background:radial-gradient(ellipse 52% 40% at 50% 50%,color-mix(in srgb,var(--ink-950) 74%,transparent),transparent);animation:card-veil 4.6s var(--ease-in-out) both}
+#title-card.dismissed{animation-duration:4.6s,.22s;animation-name:card-veil,clear-card}
+@keyframes clear-card{to{filter:opacity(0)}}
+
 #title-card h2{font:400 var(--text-letter)/1.32 var(--serif);max-width:90vw;animation:card-title 4.6s var(--ease) both}
 #title-card .folio{font-size:var(--text-sm);animation:card-folio 4.6s var(--ease) both}
 #title-card hr{width:clamp(5rem,12vw,9rem);height:var(--rule);margin:0;border:0;background:var(--brass);animation:card-rule 4.6s var(--ease) both}
@@ -84,17 +87,20 @@ kbd{font:400 .86em/1 var(--sans);display:inline-block;min-width:1.7em;padding:.2
 .role::before{content:"";align-self:center;width:.55rem;height:.55rem;border-radius:50%;background:var(--accent);box-shadow:0 0 10px color-mix(in srgb,var(--accent) 70%,transparent)}
 .role span{font-size:var(--text-2xs);color:var(--accent);border-left:var(--rule) solid currentColor;padding-left:var(--space-2)}
 #stage[data-own-seat="0"] .seed .role::after,#stage[data-own-seat="1"] .fan .role::after{content:"You";font:400 var(--text-xs) var(--sans);color:var(--accent)}
-.hint{font:400 var(--text-md)/1.3 var(--sans);color:var(--paper);max-width:42ch;margin-top:var(--space-1);text-wrap:pretty}
-.hint kbd{margin-inline:.08em}
+.hint{font:400 clamp(1rem,.78rem + .36vw,1.24rem)/1.36 var(--sans);color:var(--paper);max-width:min(50ch,95%);margin-top:var(--space-2);text-wrap:pretty}
+.hint kbd{margin-inline:.08em;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 68%,transparent);transition:background-color 85ms,color 85ms}
+.hint.using-tool kbd[data-input="action"],.hint.jumping kbd[data-input="jump"]{background:var(--accent);color:var(--ink-950);border-color:var(--accent)}
 
-.instrument{display:grid;grid-template-columns:minmax(0,auto) 1fr;align-items:baseline;gap:var(--space-1) var(--space-3);margin:var(--space-2) 0;padding:var(--space-2) var(--space-3) .6rem;max-width:min(19rem,92%);background:linear-gradient(90deg,var(--glass),var(--glass-soft));border-left:2px solid var(--accent);border-radius:0 var(--radius) var(--radius) 0;text-shadow:none;backdrop-filter:blur(6px)}
-.instrument span{font:400 var(--text-2xs)/1.2 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
-.instrument output{font:400 var(--text-md)/1.2 var(--sans);font-variant-numeric:tabular-nums;text-align:right}
-.instrument>div{grid-column:1/-1;position:relative;margin-block:.1rem;width:100%;height:3px;border-radius:var(--radius-sm);background:color-mix(in srgb,var(--paper) 18%,transparent)}
+.instrument{display:grid;grid-template-columns:minmax(0,auto) 1fr;align-items:baseline;gap:var(--space-1) var(--space-3);margin:var(--space-2) 0;padding:var(--space-2) var(--space-3) .75rem;max-width:min(clamp(19rem,20vw,24rem),96%);background:linear-gradient(90deg,var(--glass),var(--glass-soft));border-left:2px solid var(--accent);border-radius:0 var(--radius) var(--radius) 0;text-shadow:none;backdrop-filter:blur(6px)}
+.instrument span{font:400 clamp(.72rem,.63rem + .13vw,.86rem)/1.2 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.instrument output{font:400 clamp(1rem,.8rem + .3vw,1.2rem)/1.2 var(--sans);font-variant-numeric:tabular-nums;text-align:right}
+.instrument>div{grid-column:1/-1;position:relative;margin-block:.22rem .08rem;width:100%;height:4px;border-radius:var(--radius-sm);background:color-mix(in srgb,var(--paper) 18%,transparent)}
 .instrument i,.instrument b{position:absolute;display:block;height:100%}
 .instrument i{border-radius:var(--radius-sm);background:color-mix(in srgb,var(--ok) 70%,transparent)}
-.instrument b{width:2px;height:9px;top:-3px;background:var(--brass-hi);box-shadow:0 0 6px var(--brass-hi);transition:left var(--dur-1) linear}
-.instrument.warn{border-color:var(--warn)}
+.instrument b{width:2px;height:10px;top:-3px;background:var(--brass-hi);box-shadow:0 0 6px var(--brass-hi)}
+.instrument.meter i{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 56%,transparent),var(--accent))}
+.instrument.warn{border-color:var(--warn);background:linear-gradient(90deg,color-mix(in srgb,var(--warn) 19%,var(--glass)),var(--glass))}
+.instrument.warn b{background:var(--warn-hi);box-shadow:0 0 8px var(--warn)}
 .instrument.warn output{color:var(--warn-hi)}
 
 .story{bottom:22%;left:18%;right:18%;text-align:center;pointer-events:none;color:var(--paper);font:400 var(--text-lg)/1.35 var(--serif);opacity:0}
@@ -424,6 +430,7 @@ body.large-captions #story{font-size:clamp(20px,2.15vw,30px)}
   .story.spoken{animation-duration:6.7s!important}
   /* The chapter card still reads, as a still fade */
   #title-card{animation-duration:4.6s!important}
+  #title-card.dismissed{animation-duration:1ms!important}
   #title-card *{animation:none!important}
 }
 

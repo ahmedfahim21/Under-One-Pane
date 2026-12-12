@@ -1,14 +1,63 @@
 import { deliveryHints } from '../campaign/shutter/delivery.ts';
-import { landmarks, near } from '../campaign/bridge/crossing.ts';
+import { atCatch, atFan, atPlanter, canLift, crossingBend, landmarks, near, type Puzzle } from '../campaign/bridge/crossing.ts';
 import { laneInstruction, switches } from '../campaign/freight/railway.ts';
 import type { CampaignSession } from '../campaign/session.ts';
 import { footholds, openingBand } from '../campaign/shutter/footholds.ts';
 import { get } from './elements.ts';
 import { chapters } from './title-card.ts';
 import { letter } from './lettering.ts';
+import type { Control } from '../core/player.ts';
+
+// Resolve an action before turning it into text. A remapped key can also be an
+// ordinary word or the other player's default, so never infer it from a label.
+export function hintParts(value: string, pad: boolean, binding: (word: string) => string) {
+  const parts = value.replace(/^(Ivo|Nell) · /, '')
+    .replace(/WASD \/ stick/g, pad ? 'left stick' : 'WASD')
+    .replace(/A \/ D(?: or stick)?/g, pad ? 'left stick' : 'A / D')
+    .replace('← → steer', pad ? 'left stick to steer' : '← → steer')
+    .replace(/(Up|Down) \/ stick/g, (_, direction) => pad ? 'stick ' + direction.toLowerCase() : direction)
+    .replace(/\((A|D)\) \/ stick/g, (_, key) => pad ? 'with the stick' : '(' + key + ')')
+    .split(/(\b[FKGL]\b(?: \/ [XA]\b)?|\b(?:RT|WASD|[Uu]p \/ down|Up|Down|A \/ D|[AD])\b|← →)/g);
+  return parts.map((part, i) => {
+    if (i % 2 === 0) return { text: part };
+    if (/^[FKGL]/.test(part)) {
+      const jump = part[0] === 'G' || part[0] === 'L';
+      const word = pad ? (jump ? 'A' : 'RT') : part[0];
+      return { text: binding(word), input: jump ? 'jump' : 'action' };
+    }
+    // Leave the article in "A missed note" alone.
+    if (part === 'A' && !/\b(?:hold|press|tap|use|with)\s+$|[(]$/i.test(parts[i - 1])) return { text: part };
+    if (pad) return { text: part };
+    const text = part.endsWith('/ down') ? binding('Up') + ' / ' + binding('Down') : binding(part);
+    return { text, input: 'move' };
+  });
+}
+
 // True when the objective names a different task, not just a counter moving within the same one.
 export const newTask = (previous: string, next: string) =>
   previous.replace(/\d+/g, '#') !== next.replace(/\d+/g, '#');
+
+export function bridgeHints(s: Puzzle): [string, string] {
+  if (s.latched) return [
+    near(s.seed, landmarks.finish, 1.13) ? 'At the door. Wait for Nell.' : 'Meet Nell at the greenhouse door.',
+    near(s.fan, landmarks.finish, 1.13) ? 'At the door. Wait for Ivo.' : 'Release the fan and cross to the door.',
+  ];
+  const station = 'Stand in the blue ring by the roof vent.';
+  if (s.growth < 1) return [
+    atPlanter(s) ? 'Hold F / X to grow the vine.' : 'Walk to the planter in the amber ring.',
+    atFan(s) ? 'Ready. Wait for Ivo to grow the vine.' : station,
+  ];
+  if (s.lifting) return ['Nell caught you. Let the gust carry you back.', 'Keep holding K / X until Ivo lands.'];
+  if (canLift(s)) return ['Steer back to the centre. Call for a lift!', 'Keep K / X held. Tap L / A to catch Ivo!'];
+  if (!s.blowing || s.bend < crossingBend) return [
+    'Wait for Nell to lower the vine.',
+    atFan(s) ? 'Hold K / X to bend the vine.' : station,
+  ];
+  return [
+    atCatch(s) ? 'Press F / X to lock the brass catch.' : 'Follow the flowers to the brass catch.',
+    'Hold K / X. Tap L / A if Ivo slips.',
+  ];
+}
 
 export function campaignHud(
   run: () => CampaignSession,
@@ -17,6 +66,14 @@ export function campaignHud(
   onlineSeat: () => number | undefined,
   binding: (seat: number, word: string, pad: boolean) => string,
 ) {
+  const hints = [get('seed-hint'), get('fan-hint')];
+  function showInputs(seed: Control, fan: Control) {
+    for (let i = 0; i < hints.length; i++) {
+      const input = i ? fan : seed;
+      hints[i].classList.toggle('using-tool', input.action);
+      hints[i].classList.toggle('jumping', input.jump);
+    }
+  }
   const text = (el: HTMLElement, value: string) => {
     if (el.id === 'caption') {
       if (el.dataset.line === value) return;
@@ -28,45 +85,20 @@ export function campaignHud(
     }
     if (el.id === 'seed-hint' || el.id === 'fan-hint') {
       const seat = el.id === 'seed-hint' ? 0 : 1;
-      const pad = inputDisplay[el.id === 'seed-hint' ? 0 : 1] === 'pad';
-      value = value
-        .replace(/^(Ivo|Nell) · /, '')
-        .replace(/([FKGL]) \/ ([XA])/g, (_, key, button) =>
-          pad ? binding(seat, button === 'X' ? 'RT' : button, true) : key,
-        )
-        .replace(/WASD \/ stick/g, pad ? 'left stick' : 'WASD')
-        .replace(/A \/ D(?: or stick)?/g, pad ? 'left stick' : 'A / D')
-        .replace('← → steer', pad ? 'left stick to steer' : '← → steer')
-        .replace(/(Up|Down) \/ stick/g, (_, direction) =>
-          pad ? 'stick ' + direction.toLowerCase() : direction,
-        )
-        .replace(/\((A|D)\) \/ stick/g, (_, key) => (pad ? 'with the stick' : '(' + key + ')'));
-      if (!pad)
-        value = value.replace(
-          /[Uu]p \/ down|WASD|A \/ D|← →|\b(F|G|K|L|Up|Down)\b/g,
-          (word) => word.endsWith('/ down')
-            ? binding(seat, 'Up', false) + ' / ' + binding(seat, 'Down', false)
-            : binding(seat, word, false),
-        );
-      if (el.dataset.hint === value) return;
-      el.dataset.hint = value;
+      const pad = inputDisplay[seat] === 'pad';
+      const parts = hintParts(value, pad, word => binding(seat, word, pad));
+      const display = parts.map(part => part.text).join('');
+      if (el.dataset.hint === display && el.dataset.source === value) return;
+      el.dataset.hint = display;
+      el.dataset.source = value;
       const fragment = document.createDocumentFragment();
-      const parts = value.split(/(\b(?:RT|WASD|[AFDGKLX])\b|← →)/g);
-      for (const [i, part] of parts.entries()) {
-        // "A missed note" starts a sentence. Only label A where it denotes an actual input.
-        if (
-          part === 'A' &&
-          !/\b(?:hold|press|tap|use|with)\s+$|[(]$/i.test(parts[i - 1] || '') &&
-          !/^\s*\//.test(parts[i + 1] || '')
-        ) {
-          fragment.append(part);
-          continue;
-        }
-        if (/^(?:RT|WASD|[AFDGKLX]|← →)$/.test(part)) {
+      for (const part of parts) {
+        if (part.input) {
           const key = document.createElement('kbd');
-          key.textContent = part;
+          key.dataset.input = part.input;
+          key.textContent = part.text;
           fragment.append(key);
-        } else fragment.append(part);
+        } else fragment.append(part.text);
       }
       el.replaceChildren(fragment);
       return;
@@ -183,29 +215,8 @@ export function campaignHud(
       );
       return;
     }
-    const { seed, fan, growth, bend, latched, blowing, won } = state;
-    const seedHint = latched
-      ? 'Head to the far door'
-      : growth < 1
-        ? near(seed, landmarks.seed, 0.93)
-          ? `Hold F / X to grow · ${Math.round(growth * 100)}%`
-          : 'Go to the planting bed beside the break'
-        : near(seed, landmarks.latch, 0.72) && seed.x >= 2.58
-          ? 'F / X to secure the vine'
-          : bend >= 0.972
-            ? 'Cross now · stay on the vine'
-            : 'Wait for Fan to lower the vine';
-    const fanHint = latched
-      ? 'Cross the bridge and meet Seed'
-      : growth < 1
-        ? 'Take the wind station beside the roof vent'
-        : blowing
-          ? bend >= 0.972
-            ? 'Keep holding until Seed secures it'
-            : `Bending the vine · ${Math.round(bend * 100)}%`
-          : near(fan, landmarks.fan, 0.95)
-            ? 'Hold K / X to bend the vine'
-            : 'Return to the wind station';
+    const { won } = state;
+    const [seedHint, fanHint] = bridgeHints(state);
     text(get('seed-hint'), seedHint);
     text(get('fan-hint'), fanHint);
     showWin(
@@ -235,5 +246,5 @@ export function campaignHud(
     }
   }
 
-  return { text, updateHud };
+  return { text, updateHud, showInputs };
 }

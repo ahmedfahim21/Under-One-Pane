@@ -1,3 +1,4 @@
+import { atCatch, canLift, crossingBend, innerEdge, landmarks, vineCenter } from '../campaign/bridge/crossing.ts';
 import { isRoom, roomStation } from '../campaign/rooftops/machine-room.ts';
 import { work } from '../campaign/rooftops/traversal.ts';
 import { graftSight, grafts, mirrorTolerance } from '../campaign/rooftops/heliostat.ts';
@@ -18,27 +19,35 @@ export function readings(s: CampaignSession): Pair | undefined {
     { rail, dive, music } = d.field;
   if (!s.travelling && s.chapter === 'bridge' && !s.state.latched) {
     const v = s.state;
+    if (v.blowing && v.bend >= crossingBend) {
+      const slipping = canLift(v);
+      const onSpan = Math.abs(v.seed.x) < innerEdge;
+      const offset = v.seed.z - vineCenter(v.seed.x);
+      return [
+        onSpan ? {
+          name: 'Balance',
+          value: v.lifting ? 'Riding the gust' : slipping ? 'Slipping' : Math.abs(offset) < 0.24 ? 'Centred' : 'Near the edge',
+          level: 0.5 + offset / 1.6, band: [0.23, 0.77], warn: slipping,
+        } : {
+          name: 'Brass catch', value: atCatch(v) ? 'In reach' : 'Across the gap',
+          level: (v.seed.x + innerEdge) / (landmarks.latch.x + innerEdge),
+        },
+        {
+          name: 'Updraft', value: v.lifting ? 'Lifting Ivo' : slipping ? 'Catch Ivo' : 'Fan steady',
+          level: v.bend, warn: slipping,
+        },
+      ];
+    }
     return [
       {
         name: 'Living span',
-        value:
-          v.growth < 1
-            ? 'Rooting · ' + Math.round(v.growth * 100) + '%'
-            : v.bend >= 0.972
-              ? 'Cross to the latch'
-              : 'Waiting for wind',
+        value: v.growth === 0 ? 'Plant a seed' : v.growth < 1 ? 'Rooting · ' + Math.round(v.growth * 100) + '%' : 'Fully grown',
         level: v.growth,
       },
       {
         name: 'Wind station',
-        value:
-          v.growth < 1
-            ? 'Waiting for the shoot'
-            : v.bend >= 0.972
-              ? 'Hold steady'
-              : Math.round(v.bend * 100) + '% across',
+        value: v.growth < 1 ? 'Waiting for the shoot' : Math.round(v.bend * 100) + '% across',
         level: v.bend,
-        band: [0.972, 1],
       },
     ];
   }
@@ -308,11 +317,10 @@ export function instrumentPanel() {
       if (g.value.textContent !== r.value) g.value.textContent = r.value;
       const clamp = (v: number) => Math.max(0, Math.min(1, v));
       g.needle.style.left = clamp(r.level) * 100 + '%';
-      g.scale.hidden = !r.band;
-      if (r.band) {
-        g.scale.style.left = clamp(r.band[0]) * 100 + '%';
-        g.scale.style.width = (clamp(r.band[1]) - clamp(r.band[0])) * 100 + '%';
-      }
+      g.root.classList.toggle('meter', !r.band);
+      const [start, end] = r.band || [0, r.level];
+      g.scale.style.left = clamp(start) * 100 + '%';
+      g.scale.style.width = (clamp(end) - clamp(start)) * 100 + '%';
       g.root.classList.toggle('warn', !!r.warn);
     });
   };

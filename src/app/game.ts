@@ -522,7 +522,7 @@ stage.addEventListener('pointerdown', (e) => {
   if (e.target instanceof HTMLCanvasElement) stage.focus();
 });
 
-const { text, updateHud } = campaignHud(
+const { text, updateHud, showInputs } = campaignHud(
   () => session,
   () => !!reel,
   inputDisplay,
@@ -629,7 +629,7 @@ async function start() {
     }
   };
   const booms = [followBoom(), followBoom()];
-  let bridgeWatch = 0;
+  let bridgeWatch = 0, bridgeReveal = 0;
   const cameraCenters = [-4.1, -3.9];
   let width = 0,
     height = 0;
@@ -872,6 +872,9 @@ async function start() {
     };
     const seedInput = sample(0),
       fanInput = sample(1);
+    if (!card.hidden && [seedInput, fanInput].some(c => c.action || c.jump || Math.hypot(c.x, c.z) > .12))
+      card.classList.add('dismissed');
+    showInputs(seedInput, fanInput);
     if (remote) {
       const own = remote.seat === 0 ? seedInput : fanInput;
       network.input({ ...own, dash: views[remote.seat].held });
@@ -1077,22 +1080,29 @@ async function start() {
       }
     });
     bridgeWatch = T.MathUtils.damp(bridgeWatch, usingBridge && state.blowing ? 1 : 0, 4.1, dt);
+    // Frame the growing tip above the planter, then settle into the crossing.
+    bridgeReveal = T.MathUtils.damp(bridgeReveal,
+      usingBridge && !state.latched ? 1 - T.MathUtils.smoothstep(state.bend, .58, 1) : 0, 5, dt);
     cameras.forEach((camera, i) => {
       const { x: paneX, width: paneWidth } = splitPane(width, i, leftGardener);
       const p = players[i];
       const watch = i === 1 ? bridgeWatch : 0;
-      const focusX = p.x + watch * Math.min(3.7, Math.max(0, state.seed.x - p.x) * 0.48 + 0.53);
+      const v = views[i];
+      const reveal = bridgeReveal * (1 - T.MathUtils.smoothstep(Math.hypot(v.yaw, v.pitch), .08, .85))
+        * T.MathUtils.smoothstep(p.x, -7, -5.3);
+      const rise = reveal * T.MathUtils.smoothstep(state.growth, .03, .92);
+      const focusX = p.x + reveal * (i ? .92 : 1.18) +
+        (1 - reveal) * watch * Math.min(3.7, Math.max(0, state.seed.x - p.x) * 0.48 + 0.53);
       cameraCenters[i] += (focusX * 0.96 - cameraCenters[i]) * Math.min(1, dt * 4);
       const x = cameraCenters[i];
-      const frameDistance = (paneWidth / height < 0.72 ? 8.3 : 5.9) + watch * 1.72;
-      const v = views[i],
-        rad = frameDistance * Math.cos(v.pitch);
+      const frameDistance = (paneWidth / height < 0.72 ? 8.3 : 5.9) + watch * 1.72 * (1 - reveal) + rise * 2.68;
+      const rad = frameDistance * Math.cos(v.pitch);
       camera.position.set(
-        x + Math.sin(v.yaw) * rad - 0.55,
-        2.55 + p.y * 0.45 + frameDistance * Math.sin(v.pitch),
+        x + Math.sin(v.yaw) * rad - 0.55 - reveal * (i ? 2.9 : 3.55),
+        2.55 + p.y * 0.45 + frameDistance * Math.sin(v.pitch) + rise * .9,
         p.z + rad * Math.cos(v.yaw),
       );
-      target.set(focusX, p.y + 0.68, p.z * (1 - watch * 0.39));
+      target.set(focusX, p.y + 0.68 + rise * 1.31, p.z * (1 - watch * 0.39 - reveal * .35));
       booms[i](camera, target, solids, dt);
       camera.aspect = paneWidth / height;
       camera.fov = kicked(48);

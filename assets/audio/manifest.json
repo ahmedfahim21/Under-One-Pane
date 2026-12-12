@@ -1447,6 +1447,42 @@
       "seconds": 1.76,
       "lufs": -20,
       "truePeak": -2.9
+    },
+    {
+      "id": "score-bridge",
+      "group": "music",
+      "hook": "Glasshouse at dusk",
+      "channels": 2,
+      "loop": true,
+      "kind": "loop",
+      "file": "score-bridge.mp3",
+      "seconds": 64.0,
+      "lufs": -19.44,
+      "truePeak": -5.66
+    },
+    {
+      "id": "score-cart",
+      "group": "music",
+      "hook": "The running board",
+      "channels": 2,
+      "loop": true,
+      "kind": "loop",
+      "file": "score-cart.mp3",
+      "seconds": 48.0,
+      "lufs": -19.45,
+      "truePeak": -6.5
+    },
+    {
+      "id": "score-shutter",
+      "group": "music",
+      "hook": "Seven metres",
+      "channels": 2,
+      "loop": true,
+      "kind": "loop",
+      "file": "score-shutter.mp3",
+      "seconds": 76.8,
+      "lufs": -19.45,
+      "truePeak": -5.43
     }
   ]
 }

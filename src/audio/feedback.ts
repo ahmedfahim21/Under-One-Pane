@@ -10,6 +10,17 @@ import type { Control } from '../core/player.ts';
 import { footsteps } from './movement.ts';
 
 type Cue = 'grow' | 'hold' | 'checkpoint' | 'retry' | 'secure' | 'finish';
+// The carillon is played by the gardeners. Keep its count-in and pitches exposed.
+export function scoreLevel(s: CampaignSession, film: boolean) {
+  if (s.travelling && s.chapter === 'shutter' && s.passage.district.field.music.active) return 0;
+  if (film) return 0.88;
+  if (s.travelling) return s.passage.district.stage === 7 ? 0.78 : 0.56;
+  switch (s.chapter) {
+    case 'bridge': return s.state.latched ? 0.96 : s.state.blowing ? 0.88 : 0.68;
+    case 'cart': return 0.62 + Math.min(Math.abs(s.cart.speed) * 0.08, 0.28);
+    case 'shutter': return s.shutter.secured ? 0.85 : 0.62;
+  }
+}
 const groups = new Map<string, string[]>();
 for (const entry of manifest.entries) {
   const group = entry.variantOf || entry.id;
@@ -68,7 +79,7 @@ export function createFeedback(screenSide: (role: number) => number = (role) => 
       [effects, options.effects * (underDialogue ? 0.78 : 1)],
       [atmos, options.ambience * (underDialogue ? 0.52 : 1)],
       [voice, options.voice],
-      [musicBus, options.music * (underDialogue ? 0.72 : 1)],
+      [musicBus, options.music * (underDialogue ? 0.44 : 1)],
     ] as const)
       bus.gain.setTargetAtTime(level / 100, audio.currentTime, underDialogue ? 0.08 : 0.24);
   }
@@ -130,11 +141,12 @@ export function createFeedback(screenSide: (role: number) => number = (role) => 
         gain = audio.createGain();
       gain.gain.value = 0;
       source.loop = true;
-      source.connect(gain).connect(id.startsWith('amb-') ? atmos : effects);
+      source.connect(gain).connect(id.startsWith('score-') ? musicBus : id.startsWith('amb-') ? atmos : effects);
       track = { source, gain, level: -1 };
       loops.set(id, track);
       void buffer(id)
         .then((data) => {
+          if (loops.get(id)?.source !== source) return;
           source.buffer = data;
           source.start();
         })
@@ -142,10 +154,31 @@ export function createFeedback(screenSide: (role: number) => number = (role) => 
     }
     if (!track) return;
     if (Math.abs(track.level - level) > 0.004) {
-      track.gain.gain.setTargetAtTime(level, audio.currentTime, 0.32);
+      track.gain.gain.setTargetAtTime(level, audio.currentTime, id.startsWith('score-') && !level ? 0.08 : 0.32);
       track.level = level;
     }
     track.source.playbackRate.setTargetAtTime(rate, audio.currentTime, 0.15);
+  }
+  let currentScore = '';
+  function soundtrack(session: CampaignSession, film: boolean) {
+    if (!audio) return;
+    const id = 'score-' + session.chapter;
+    if (currentScore !== id) {
+      const last = loops.get(currentScore);
+      if (last) {
+        // Release the previous chapter's long PCM buffer after its final chord fades.
+        loops.delete(currentScore);
+        decoded.delete(currentScore);
+        last.gain.gain.setTargetAtTime(0, audio.currentTime, 0.22);
+        const release = () => { last.source.disconnect(); last.gain.disconnect(); };
+        if (last.source.buffer) {
+          last.source.onended = release;
+          last.source.stop(audio.currentTime + 1.5);
+        } else release();
+      }
+      currentScore = id;
+    }
+    loop(id, scoreLevel(session, film));
   }
   function world(session: CampaignSession, inputs: Control[], film: boolean, now: number) {
     if (!audio || paused) return;
@@ -182,6 +215,7 @@ export function createFeedback(screenSide: (role: number) => number = (role) => 
     fanActive = blowing;
     if (now - lastMix > 0.12) {
       lastMix = now;
+      soundtrack(session, film);
       const sheltered = chapter === 'shutter' && session.shutter.secured,
         dive = outside && chapter === 'shutter' && !e.field.music.active;
       const garden = outside && chapter === 'bridge',
@@ -195,13 +229,13 @@ export function createFeedback(screenSide: (role: number) => number = (role) => 
                   ? passage.run.speed
                   : Math.abs(passage.velocity)
                 : session.cart.speed;
-      loop('amb-storm', sheltered || dive || garden ? 0 : 0.63);
+      loop('amb-storm', sheltered || dive || garden ? 0 : 0.48);
       loop('amb-wind', dive || sheltered ? 0.04 : 0.22);
       loop('amb-sheltered', sheltered && !dive ? 0.6 : 0);
       loop('amb-underwater', dive ? 0.82 : 0);
       loop('amb-night-garden', garden ? 0.75 : 0);
       loop('amb-rail-roll', Math.min(0.82, speed * 0.19), 0.65 + Math.min(0.75, speed * 0.14));
-      loop('tool-fan-loop', blowing ? 0.65 : 0);
+      loop('tool-fan-loop', blowing ? 0.33 : 0);
       if (!dive && !sheltered && !garden && now - lastThunder > 42) {
         effect('thunder-distant-' + ((Math.floor(now / 42) % 2) + 1));
         lastThunder = now;
